@@ -47,8 +47,8 @@ let customerPlans = []  // [{id, name}]
 const SHARE_URL = "https://lahmannkundenlink-b4gshgffc4hpa3h4.swedencentral-01.azurewebsites.net/api/kunde"
 // Keine Kunden: Plaene aus "Allgemein"
 const IGNORE = /^(allgemein|general|info e?-?mail|task board|board)$/i
-// Der bisherige Sammelplan gehoert vorerst zu Kunde
-const customerName = title => /proje[kc]t[^a-z]*manage?ment/i.test(title) ? "Kunde" : title.trim()
+// Beim Start wird dieser Plan gezeigt
+const DEFAULT_PLAN = "oMCXXeqMA0GGgL3lkOdPD5gAHgnF"
 
 async function getApp() {
   if (app) return app
@@ -506,8 +506,7 @@ $("view").onclick = () => { gantt = !gantt; showView() }
 // Kundenauswahl: ein Kunde entspricht einer Spalte im Planner. "" = alle
 let customer = null, lastData = null  // null = noch nichts gewaehlt
 function fillCustomers() {
-  // Beim Start vorerst Kunde zeigen
-  if (customer === null) customer = (customerPlans.find(p => p.name === "Kunde") || {}).id || ""
+  if (customer === null) customer = DEFAULT_PLAN
   if (!customerPlans.some(p => p.id === customer)) customer = ""
   $("customer").replaceChildren(...[{ id: "", name: "Alle Kunden" }, ...customerPlans].map(p => {
     const option = el("option", p.name)
@@ -675,7 +674,7 @@ async function findPlans() {
     } catch (e) { errors.push(e.message) }
   }
   customerPlans = [...found.values()].filter(p => !IGNORE.test(p.title.trim()))
-    .map(p => ({ id: p.id, name: customerName(p.title) }))
+    .map(p => ({ id: p.id, name: p.title.trim() }))
     .sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }))
   if (!customerPlans.length) throw new Error("Keine Kundenpläne gefunden." + (errors.length ? " " + errors.join(" | ") : ""))
 }

@@ -42,9 +42,9 @@ const slim = t => {
     start: t.startDateTime && !(t.dueDateTime && /workshop|abkl/i.test(t.title)) ? t.startDateTime.slice(0, 10) : null }
 }
 
-const shownName = plan => /proje[kc]t[^a-z]*manage?ment/i.test(plan.title) ? "Kunde" : plan.title
+const shownName = plan => plan.title.trim()
 
-// Kundenlogo: liegt nur in Azure neben diesem Code (z. B. logo-kunde.png), geht erst nach dem Login raus
+// Kundenlogo: liegt nur in Azure neben diesem Code (logo-<kunde>.png), geht erst nach dem Login raus
 function customerLogo(name) {
   const slug = name.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
   try { return "data:image/png;base64," + fs.readFileSync(path.join(__dirname, "logo-" + slug + ".png")).toString("base64") } catch (e) { return null }
