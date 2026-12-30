@@ -27,9 +27,15 @@ async function read(token, path) {
 }
 
 // Nur Titel und Termin verlassen den Dienst, keine Notizen, keine Personen
-const slim = t => ({ title: t.title, due: t.dueDateTime ? t.dueDateTime.slice(0, 10) : null,
-  // Workshops: der Kunde sieht nur den Termin, nicht die Vorbereitungszeit
-  start: t.startDateTime && !(t.dueDateTime && /workshop/i.test(t.title)) ? t.startDateTime.slice(0, 10) : null })
+// Die Uhrzeit steht am Ende des Titels ("2. Workshop, 09:30 Uhr") und wird getrennt geliefert
+const TIME = /,?\s*(\d{1,2}:\d{2}) Uhr\s*$/
+const slim = t => {
+  const m = t.title.match(TIME)
+  return { title: m ? t.title.slice(0, m.index) : t.title, time: m ? m[1].padStart(5, "0") : null,
+    due: t.dueDateTime ? t.dueDateTime.slice(0, 10) : null,
+    // Workshops und Abklaerungsgespraeche: der Kunde sieht nur den Termin, nicht die Vorbereitungszeit
+    start: t.startDateTime && !(t.dueDateTime && /workshop|abkl/i.test(t.title)) ? t.startDateTime.slice(0, 10) : null }
+}
 
 async function customerData(planId, key, password) {
   const token = await appToken()
@@ -88,7 +94,10 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 </style><main><h1 id="name">Projektstand</h1><form id="form"><label>Passwort <input id="pw" type="password" required autofocus></label> <button>Anzeigen</button></form><p id="stand"></p><button id="view" type="button" hidden>Gantt Ansicht</button><div id="grid"></div><div id="gantt" hidden></div></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
-const line = t => el("li", t.title + (t.due ? " (" + t.due.split("-").reverse().join(".") + ")" : ""))
+const line = t => {
+  const when = [t.due ? t.due.split("-").reverse().join(".") : "", t.time ? t.time + " Uhr" : ""].filter(Boolean).join(", ")
+  return el("li", t.title + (when ? " (" + when + ")" : ""))
+}
 // Kalendertage bis zum Termin, negativ = vorbei
 const daysUntil = due => { const now = new Date(); return Math.round((Date.parse(due) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000) }
 // Eigene Notizen des Kunden: bleiben nur in seinem Browser, nichts wird gesendet
@@ -164,7 +173,7 @@ function renderGantt(projects) {
       if (!item.point) node.style.width = (item.to - item.from + 1) / (max - min) * 100 + "%"
       // Datum sichtbar neben Raute bzw. Balken, immer rechts davon
       const day = v => new Date(v).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
-      const text = item.point ? day(t.due || t.start) : date(t.start) + " bis " + date(t.due)
+      const text = (item.point ? day(t.due || t.start) : date(t.start) + " bis " + date(t.due)) + (t.time ? ", " + t.time + " Uhr" : "")
       node.title = t.title + ": " + text
       const label = div("g-date", text)
       const end = (item.to + 1 - min) / (max - min)

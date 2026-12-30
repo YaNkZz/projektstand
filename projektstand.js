@@ -241,16 +241,17 @@ async function editTask(id) {
     const states = [["0", "Offen"], ["50", "In Arbeit"], ["100", "Erledigt"]]
     if (!states.some(s => s[0] === percent)) states.push([percent, percent + " %"])
     const inputs = openDialog("Aufgabe bearbeiten", [
-      { key: "title", name: "Titel", type: "text", value: task.title },
+      { key: "title", name: "Titel", type: "text", value: split(task).name },
       { key: "start", name: "Starttermin", type: "date", value: toInput(task.startDateTime) },
       { key: "due", name: "Endtermin", type: "date", value: toInput(task.dueDateTime) },
+      { key: "time", name: "Uhrzeit (Workshop, Abklärungsgespräch)", type: "time", value: split(task).time },
       { key: "percent", name: "Status", type: "select", value: percent, options: states },
       { key: "note", name: "Notiz", type: "textarea", value: details.description || "" }
     ], async (changed, all) => {
       if (!all.title.trim()) throw new Error("Bitte einen Titel eingeben.")
       if (all.start && all.due && all.start > all.due) throw new Error("Der Starttermin liegt nach dem Endtermin.")
       const body = {}
-      if ("title" in changed) body.title = changed.title.trim()
+      if ("title" in changed || "time" in changed) body.title = join(all.title, all.time)
       if ("start" in changed) body.startDateTime = toIso(changed.start)
       if ("due" in changed) body.dueDateTime = toIso(changed.due)
       if ("percent" in changed) body.percentComplete = Number(changed.percent)
@@ -282,11 +283,12 @@ function newTask(bucket, lastHint) {
     { key: "title", name: "Titel", type: "text", value: "" },
     { key: "start", name: "Starttermin", type: "date", value: "" },
     { key: "due", name: "Endtermin", type: "date", value: "" },
+    { key: "time", name: "Uhrzeit (Workshop, Abklärungsgespräch)", type: "time", value: "" },
     { key: "note", name: "Notiz", type: "textarea", value: "" }
   ], async (changed, all) => {
     if (!all.title.trim()) throw new Error("Bitte einen Titel eingeben.")
     if (all.start && all.due && all.start > all.due) throw new Error("Der Starttermin liegt nach dem Endtermin.")
-    const body = { planId: bucket.planId, bucketId: bucket.id, title: all.title.trim() }
+    const body = { planId: bucket.planId, bucketId: bucket.id, title: join(all.title, all.time) }
     if (all.start) body.startDateTime = toIso(all.start)
     if (all.due) body.dueDateTime = toIso(all.due)
     const token = await getToken()
@@ -338,7 +340,18 @@ function editButton(action) {
 
 // Titel mit Datum (Faelligkeitsdatum in Planner = Tag des Workshops)
 const isWorkshop = t => /workshop/i.test(t.title)
-const label = t => t.title + (t.dueDateTime ? " (" + date(t.dueDateTime) + ")" : "")
+// Uhrzeit: Planner kennt nur Daten, sie steht deshalb am Ende des Titels ("2. Workshop, 09:30 Uhr")
+const TIME = /,?\s*(\d{1,2}:\d{2}) Uhr\s*$/
+function split(t) {
+  const m = t.title.match(TIME)
+  return m ? { name: t.title.slice(0, m.index), time: m[1].padStart(5, "0") } : { name: t.title, time: "" }
+}
+const join = (name, time) => name.trim() + (time ? ", " + time.slice(0, 5) + " Uhr" : "")
+const label = t => {
+  const { name, time } = split(t)
+  const when = [t.dueDateTime ? date(t.dueDateTime) : "", time ? time + " Uhr" : ""].filter(Boolean).join(", ")
+  return name + (when ? " (" + when + ")" : "")
+}
 
 // Kalendertage von heute bis zum Termin, negativ = vorbei
 function daysUntil(iso) {
@@ -429,7 +442,8 @@ function renderGantt(buckets, tasks) {
     mark(groupTrack, "g-today", pos(today + 0.5))
     for (const item of own) {
       const t = item.task
-      const track = row(t.title)
+      const { name, time } = split(t)
+      const track = row(name)
       clickable(track.parentNode, t.id)
       grid(track)
       mark(track, "g-today", pos(today + 0.5))
@@ -437,12 +451,12 @@ function renderGantt(buckets, tasks) {
       const node = mark(track, (item.point ? "g-point" : "g-bar") + state,
         pos(item.point ? item.from + 0.5 : item.from))
       if (!item.point) node.style.width = (item.to - item.from + 1) / (max - min) * 100 + "%"
-      node.title = t.title + ": " + (item.point
+      node.title = name + ": " + (item.point
         ? date(t.dueDateTime || t.startDateTime)
         : date(t.startDateTime) + " bis " + date(t.dueDateTime))
       // Datum sichtbar daneben, beim Workshop der Veranstaltungstag, immer rechts davon
-      const text = item.point || (isWorkshop(t) && t.dueDateTime) ? day(t.dueDateTime || t.startDateTime)
-        : date(t.startDateTime) + " bis " + date(t.dueDateTime)
+      const text = (item.point || (/workshop|abkl/i.test(t.title) && t.dueDateTime) ? day(t.dueDateTime || t.startDateTime)
+        : date(t.startDateTime) + " bis " + date(t.dueDateTime)) + (time ? ", " + time + " Uhr" : "")
       const tag = el("div", text, "g-date")
       const end = (item.to + 1 - min) / (max - min)
       tag.style.left = "calc(" + (item.point ? (item.from + .5 - min) / (max - min) : end) * 100 + "% + 12px)"
