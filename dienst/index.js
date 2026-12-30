@@ -40,6 +40,16 @@ const slim = t => {
     start: t.startDateTime && !(t.dueDateTime && /workshop|abkl/i.test(t.title)) ? t.startDateTime.slice(0, 10) : null }
 }
 
+const shownName = plan => /proje[kc]t[^a-z]*manage?ment/i.test(plan.title) ? "Kunde" : plan.title
+
+// Nur der Kundenname, fuer das Feld "Benutzername". Braucht den richtigen geheimen Link, aber noch kein Passwort.
+async function customerName(planId, key) {
+  const token = await appToken()
+  const details = await read(token, "/planner/plans/" + planId + "/details")
+  if (((details.categoryDescriptions || {}).category25 || "") !== key) return null
+  return { name: shownName(await read(token, "/planner/plans/" + planId)) }
+}
+
 async function customerData(planId, key, password) {
   const token = await appToken()
   const details = await read(token, "/planner/plans/" + planId + "/details")
@@ -56,7 +66,7 @@ async function customerData(planId, key, password) {
   }))
   const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0
   return {
-    name: /proje[kc]t[^a-z]*manage?ment/i.test(plan.title) ? "Kunde" : plan.title,
+    name: shownName(plan),
     projects: buckets.map(b => {
       const own = tasks.filter(t => t.bucketId === b.id)
       const open = own.filter(t => t.percentComplete < 100).sort((x, y) => compare(x.hint, y.hint))
@@ -74,7 +84,7 @@ const PAGE = `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="v
 <style>
 body{margin:0;background:#f4f6f9;color:#172033;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 main{max-width:1100px;margin:auto;padding:32px 16px}h1{text-align:center;color:#14213d}#stand{text-align:center;color:#6b7589;font-size:13px}
-#form{text-align:center}input,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #c9d0de}#grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+#form{display:flex;flex-direction:column;align-items:center;gap:10px}#form label{display:block;width:min(320px,100%);text-align:left;font-size:13px;color:#6b7589}#form input{display:block;box-sizing:border-box;width:100%;margin-top:4px;color:#172033;background:#fff}#form input[readonly]{background:#eef0f5}input,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #c9d0de}#grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
 section{background:#fff;border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(20,33,61,.07)}h2{margin:0;font-size:19px;color:#14213d}
 h3{margin:18px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6}ul{margin:0;padding-left:18px}
 section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 0 0 3px rgba(242,182,0,.18)}section.urgent{border-color:#d32f2f;box-shadow:0 0 0 3px rgba(211,47,47,.16)}
@@ -94,7 +104,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .g-bar.done,.g-point.done{background:#5cc299}.g-bar.late,.g-point.late{background:#d32f2f}.g-week{position:absolute;top:0;bottom:-1px;border-left:1px solid #eef0f5;padding-left:3px;font-size:11px;color:#8a93a6;white-space:nowrap}
 .g-task{min-height:48px}.g-date{position:absolute;z-index:1;top:25px;transform:translateX(-50%);padding:0 3px;background:#fff;font-size:12px;color:#172033;white-space:nowrap}
 .g-legend{margin-top:12px;font-size:12px;color:#6b7589}
-</style><main><h1 id="name">Projektstand</h1><form id="form"><label>Passwort <input id="pw" type="password" required autofocus></label> <button>Anzeigen</button></form><p id="stand"></p><button id="view" type="button" hidden>Gantt Ansicht</button><div id="grid"></div><div id="gantt" hidden></div></main>
+</style><main><h1 id="name">Projektstand</h1><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Anzeigen</button></form><p id="stand"></p><button id="view" type="button" hidden>Gantt Ansicht</button><div id="grid"></div><div id="gantt" hidden></div></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
@@ -200,7 +210,12 @@ async function load() {
   const res = await fetch(location.pathname, { method: "POST", body: JSON.stringify({ p, k, pw: document.getElementById("pw").value }) })
   if (!res.ok) throw new Error()
   const data = await res.json()
-  document.getElementById("form").hidden = true
+  // Dem Browser die gelungene Anmeldung zeigen, damit er das Speichern anbietet
+  if (window.PasswordCredential) {
+    navigator.credentials.store(new PasswordCredential({ id: data.name, password: document.getElementById("pw").value })).catch(() => {})
+  }
+  history.replaceState(null, "", location.href)
+  document.getElementById("form").remove()
   document.getElementById("name").textContent = data.name
   // Zuerst nach dem naechsten offenen Termin (ueberfaellige ganz vorn, ohne Termin ans Ende)
   const nextDate = pr => pr.open.map(t => t.due).filter(Boolean).sort()[0] || "9999"
@@ -230,6 +245,12 @@ async function load() {
   showView()
   document.getElementById("stand").textContent = "Stand: " + new Date().toLocaleString("de-DE")
 }
+// Kundenname vorab als Benutzername eintragen
+const [plan, secret] = location.hash.slice(1).split(".")
+fetch(location.pathname, { method: "POST", body: JSON.stringify({ p: plan, k: secret }) })
+  .then(res => res.ok ? res.json() : null)
+  .then(data => { const field = document.getElementById("user"); if (data && field) field.value = data.name })
+  .catch(() => {})
 document.getElementById("form").onsubmit = e => {
   e.preventDefault()
   document.getElementById("stand").textContent = "Lade ..."
@@ -246,7 +267,8 @@ module.exports = async function (context, req) {
   try {
     const { p, k, pw } = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {}
     const valid = /^[\w-]{20,40}$/.test(p || "") && /^[a-f0-9]{48}$/.test(k || "")
-    const data = valid && typeof pw === "string" && pw.length >= 10 ? await customerData(p, k, pw) : null
+    const data = !valid ? null : pw === undefined ? await customerName(p, k)
+      : typeof pw === "string" && pw.length >= 10 ? await customerData(p, k, pw) : null
     context.res = data
       ? { headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(data) }
       : { status: 404, headers, body: "" }
