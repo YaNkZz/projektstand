@@ -27,11 +27,14 @@ async function read(token, path) {
 }
 
 // Nur Titel und Termin verlassen den Dienst, keine Notizen, keine Personen
-// Die Uhrzeit steht am Ende des Titels ("2. Workshop, 09:30 Uhr") und wird getrennt geliefert
+// Uhrzeit und Ort stehen am Ende des Titels ("2. Workshop, 09:30 Uhr, Ort: Rathaus") und werden getrennt geliefert
+const PLACE = /,?\s*Ort:\s*(.*)$/
 const TIME = /,?\s*(\d{1,2}:\d{2}) Uhr\s*$/
 const slim = t => {
-  const m = t.title.match(TIME)
-  return { title: m ? t.title.slice(0, m.index) : t.title, time: m ? m[1].padStart(5, "0") : null,
+  const p = t.title.match(PLACE)
+  const rest = p ? t.title.slice(0, p.index) : t.title
+  const m = rest.match(TIME)
+  return { title: m ? rest.slice(0, m.index) : rest, time: m ? m[1].padStart(5, "0") : null, place: p ? p[1].trim() : null,
     due: t.dueDateTime ? t.dueDateTime.slice(0, 10) : null,
     // Workshops und Abklaerungsgespraeche: der Kunde sieht nur den Termin, nicht die Vorbereitungszeit
     start: t.startDateTime && !(t.dueDateTime && /workshop|abkl/i.test(t.title)) ? t.startDateTime.slice(0, 10) : null }
@@ -82,7 +85,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .note{display:block;margin-top:18px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}
 .note textarea{display:block;box-sizing:border-box;width:100%;min-height:80px;margin-top:6px;padding:9px 11px;border:1px solid #c9d0de;border-radius:8px;font:15px/1.5 inherit;font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:400;color:#172033;resize:vertical}
 .note small{display:block;margin-top:4px;font-size:12px;letter-spacing:normal;text-transform:none;font-weight:400}
-#gantt{background:#fff;border:2px solid #e6e9f0;border-radius:18px;padding:18px;overflow-x:auto}.g-inner{min-width:760px}
+#gantt{background:#fff;border:2px solid #e6e9f0;border-radius:18px;padding:18px;overflow-x:auto}.g-inner{min-width:900px}
 .g-row{display:grid;grid-template-columns:220px 1fr;min-height:30px}.g-name{position:sticky;left:0;z-index:2;background:#fff;padding:5px 12px 5px 0;font-size:13px;color:#4a5468;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .g-group .g-name{padding-top:14px;font-weight:700;font-size:15px;color:#14213d}.g-track{position:relative;border-bottom:1px solid #f0f2f6}
 .g-month{position:absolute;top:0;bottom:0;border-left:1px solid #e6e9f0;padding-left:6px;font-size:12px;color:#8a93a6;white-space:nowrap}
@@ -95,7 +98,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const line = t => {
-  const when = [t.due ? t.due.split("-").reverse().join(".") : "", t.time ? t.time + " Uhr" : ""].filter(Boolean).join(", ")
+  const when = [t.due ? t.due.split("-").reverse().join(".") : "", t.time ? t.time + " Uhr" : "", t.place].filter(Boolean).join(", ")
   return el("li", t.title + (when ? " (" + when + ")" : ""))
 }
 // Kalendertage bis zum Termin, negativ = vorbei
@@ -112,6 +115,7 @@ function note(id) {
   box.append(field, hint)
   return box
 }
+const short = text => text.length > 24 ? text.slice(0, 23) + "…" : text
 // Gantt wie auf der Teamseite, nur zum Ansehen
 function renderGantt(projects) {
   const box = document.getElementById("gantt")
@@ -134,7 +138,9 @@ function renderGantt(projects) {
   let max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
   // Rechts Platz fuer das Datum lassen: Achse notfalls um weitere Monate verlaengern
   const lastEnd = Math.max(...items.map(i => i.to)) + 1
-  while ((lastEnd - min) / (max - min) > .68) {
+  const longest = Math.max(...items.map(i => (i.task.time ? 28 : 18) + (i.task.place ? short(i.task.place).length + 2 : 0) + (i.point ? 0 : 10)))
+  const room = Math.min(.55, (longest * 6.3 + 20) / 680)
+  while ((lastEnd - min) / (max - min) > 1 - room) {
     const d = new Date(max * DAY)
     max = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / DAY
   }
@@ -174,6 +180,7 @@ function renderGantt(projects) {
       // Datum sichtbar neben Raute bzw. Balken, immer rechts davon
       const day = v => new Date(v).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
       const text = (item.point ? day(t.due || t.start) : date(t.start) + " bis " + date(t.due)) + (t.time ? ", " + t.time + " Uhr" : "")
+        + (t.place ? ", " + short(t.place) : "")
       node.title = t.title + ": " + text
       const label = div("g-date", text)
       const end = (item.to + 1 - min) / (max - min)
