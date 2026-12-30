@@ -649,9 +649,10 @@ const byHint = (a, b) => a.hint < b.hint ? -1 : a.hint > b.hint ? 1 : 0
 
 function todoTask(tag, task, cls) {
   const node = entry(tag, task, cls)
-  if (task.checklist.length) {
+  const items = task.checklist.filter(c => !c.isChecked)
+  if (items.length) {
     const list = el("ul", "", "check")
-    list.append(...task.checklist.map(c => el("li", (c.isChecked ? "\u2611 " : "\u2610 ") + c.title)))
+    list.append(...items.map(c => el("li", "\u2610 " + c.title)))
     node.append(list)
   }
   clickEdit(node, () => editTask(task.id))
@@ -661,19 +662,14 @@ function todoTask(tag, task, cls) {
 
 function renderTodo(buckets, tasks) {
   $("grid").className = ""
-  $("grid").replaceChildren(...buckets.map(bucket => {
-    const own = tasks.filter(t => t.bucketId === bucket.id)
-    const open = own.filter(t => t.percentComplete < 100).sort(byHint)
-    const done = own.filter(t => t.percentComplete === 100)
+  // Erledigtes wird hier nicht gezeigt, auch nicht die Spalte "Done"
+  const openOf = bucket => tasks.filter(t => t.bucketId === bucket.id && t.percentComplete < 100).sort(byHint)
+  $("grid").replaceChildren(...buckets.filter(b => openOf(b).length || !/^\s*(done|erledigt)\s*$/i.test(b.name)).map(bucket => {
+    const open = openOf(bucket)
     const card = el("section", "", "card")
-    card.append(el("h2", bucket.name), el("div", open.length + " offen, " + done.length + " erledigt", "meta"), el("div", "Offen", "label"))
+    card.append(el("h2", bucket.name), el("div", open.length + " offen", "meta"), el("div", "Offen", "label"))
     if (!open.length) card.append(el("div", "keine offene Aufgabe", "muted"))
     card.append(...open.map(t => todoTask("div", t, "step")))
-    if (done.length) {
-      const list = el("ul", "", "done")
-      list.append(...done.map(t => todoTask("li", t)))
-      card.append(el("div", "Erledigt", "label"), list)
-    }
     const add = el("button", "Neuer Punkt", "edit")
     add.type = "button"
     add.onclick = () => newTask(bucket, open.length ? open[open.length - 1].hint : "")
