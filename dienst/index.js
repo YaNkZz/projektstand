@@ -71,9 +71,11 @@ async function customerData(planId, key, password) {
       const own = tasks.filter(t => t.bucketId === b.id)
       const open = own.filter(t => t.percentComplete < 100).sort((x, y) => compare(x.hint, y.hint))
       // Fortschritt wie auf der Teamseite: Mittelwert aller Aufgaben
+      const first = t => /^\s*abkl/i.test(t.title) ? 0 : 1
       const progress = own.length ? Math.round(own.reduce((sum, t) => sum + t.percentComplete, 0) / own.length) : 0
       return { id: b.id, name: b.name, progress,
-        done: own.filter(t => t.percentComplete === 100).sort((x, y) => x.title.localeCompare(y.title, "de", { numeric: true })).map(slim),
+        // Erledigt wie auf der Teamseite: erst die Abklaerung, dann nach Titel (Workshop 2 vor Workshop 10)
+        done: own.filter(t => t.percentComplete === 100).sort((x, y) => first(x) - first(y) || x.title.localeCompare(y.title, "de", { numeric: true })).map(slim),
         open: open.map(slim) }
     }).filter(p => p.done.length || p.open.length)
   }
