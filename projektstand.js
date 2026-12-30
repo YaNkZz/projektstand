@@ -145,6 +145,24 @@ const toInput = iso => {
 }
 const toIso = day => day ? day + "T10:00:00Z" : null
 
+// Workshops beginnen eine Woche vor dem Endtermin. day = "JJJJ-MM-TT"
+const weekBefore = day => new Date(Date.parse(day + "T00:00:00Z") - 7 * 86400000).toISOString().slice(0, 10)
+
+// Offenen Workshops ohne Starttermin den Start nachtragen (z. B. in Teams angelegt).
+// Vorhandene Starttermine werden nicht ueberschrieben.
+async function fillWorkshopStarts(tasks) {
+  const missing = tasks.filter(t => isWorkshop(t) && t.percentComplete < 100 && t.dueDateTime && !t.startDateTime)
+  for (const t of missing) {
+    const start = toIso(weekBefore(toInput(t.dueDateTime)))
+    try {
+      await patch("/planner/tasks/" + t.id, t["@odata.etag"], { startDateTime: start })
+      t.startDateTime = start
+    } catch (e) {
+      console.warn("Start nicht gesetzt: " + t.title + ": " + e.message)
+    }
+  }
+}
+
 // Eingabefenster: fields = [{key, name, type, value, options}]
 function openDialog(heading, fields, save) {
   const dialog = $("dialog")
@@ -197,6 +215,7 @@ function openDialog(heading, fields, save) {
   for (const input of Object.values(inputs)) input.defaultStart = input.value
   dialog.replaceChildren(form)
   dialog.showModal()
+  return inputs
 }
 
 async function editTask(id) {
@@ -206,7 +225,7 @@ async function editTask(id) {
     const percent = String(task.percentComplete)
     const states = [["0", "Offen"], ["50", "In Arbeit"], ["100", "Erledigt"]]
     if (!states.some(s => s[0] === percent)) states.push([percent, percent + " %"])
-    openDialog("Aufgabe bearbeiten", [
+    const inputs = openDialog("Aufgabe bearbeiten", [
       { key: "title", name: "Titel", type: "text", value: task.title },
       { key: "start", name: "Starttermin", type: "date", value: toInput(task.startDateTime) },
       { key: "due", name: "Endtermin", type: "date", value: toInput(task.dueDateTime) },
@@ -223,6 +242,10 @@ async function editTask(id) {
       if (Object.keys(body).length) await patch("/planner/tasks/" + id, task["@odata.etag"], body)
       if ("note" in changed) await patch("/planner/tasks/" + id + "/details", details["@odata.etag"], { description: changed.note })
     })
+    // Endtermin geaendert: bei Workshops den Start im Fenster mitziehen
+    inputs.due.onchange = inputs.title.onchange = () => {
+      if (/workshop/i.test(inputs.title.value) && inputs.due.value) inputs.start.value = weekBefore(inputs.due.value)
+    }
   } catch (e) {
     status(e.message)
   }
@@ -436,6 +459,7 @@ async function loadPlan() {
     if (!res.ok) throw new Error("Graph Fehler " + res.status)
     t.hint = (await res.json()).orderHint || ""
   }))
+  await fillWorkshopStarts(tasks)
   render(buckets, tasks)
   status("Stand: " + new Date().toLocaleString("de-DE"))
 }
