@@ -695,6 +695,7 @@ async function loadTodo() {
   }))
   if (!todo) return  // inzwischen zurueck gewechselt
   buckets.sort((a, b) => a.orderHint < b.orderHint ? 1 : a.orderHint > b.orderHint ? -1 : 0)  // wie in Planner
+  buckets.sort((a, b) => /^\s*backlog\s*$/i.test(a.name) - /^\s*backlog\s*$/i.test(b.name))  // Backlog ans Ende
   renderTodo(buckets, tasks)
   status("Stand: " + new Date().toLocaleString("de-DE") + (notice ? ". " + notice : ""))
   notice = ""
