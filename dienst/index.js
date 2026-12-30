@@ -106,7 +106,12 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .g-bar.done,.g-point.done{background:#5cc299}.g-bar.late,.g-point.late{background:#d32f2f}.g-week{position:absolute;top:0;bottom:-1px;border-left:1px solid #eef0f5;padding-left:3px;font-size:11px;color:#8a93a6;white-space:nowrap}
 .g-task{min-height:48px}.g-date{position:absolute;z-index:1;top:25px;transform:translateX(-50%);padding:0 3px;background:#fff;font-size:12px;color:#172033;white-space:nowrap}
 .g-legend{margin-top:12px;font-size:12px;color:#6b7589}
-</style><main><h1 id="name">Projektstand</h1><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button></div><div id="grid"></div><div id="gantt" hidden></div></main>
+
+@font-face{font-family:"Playfair Display";font-weight:400;font-display:swap;src:url("https://lahmannconsulting.de/wp-content/uploads/fonts/nuFvD-vYSZviVYUb_rj3ij__anPXJzDwcbmjWBN2PKdFvUDVZNLo_U2r.woff2") format("woff2")}
+#banner{display:flex;justify-content:center;align-items:center;gap:24px;padding:0 16px;background:#fff;border-bottom:1px solid #0d7d7d}
+#banner img{width:120px;height:120px;flex:none}#banner span{font:400 clamp(20px,5vw,64px)/1.3 "Playfair Display",Georgia,serif;color:#0d7d7d}
+@media(max-width:600px){#banner{gap:10px}#banner img{width:64px;height:64px}}
+</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><main><h1 id="name">Projektstand</h1><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button></div><div id="grid"></div><div id="gantt" hidden></div></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
