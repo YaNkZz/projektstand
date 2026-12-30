@@ -1,6 +1,8 @@
 // Kundenansicht (Azure Function). GET liefert die Seite, POST die Daten eines Kunden.
 // Umgebungsvariablen: TENANT_ID, CLIENT_ID, CLIENT_SECRET (App mit Tasks.Read.All als Anwendungsrecht)
 const crypto = require("crypto")
+const fs = require("fs")
+const path = require("path")
 const GRAPH = "https://graph.microsoft.com/v1.0"
 
 async function appToken() {
@@ -42,6 +44,12 @@ const slim = t => {
 
 const shownName = plan => /proje[kc]t[^a-z]*manage?ment/i.test(plan.title) ? "Kunde" : plan.title
 
+// Kundenlogo: liegt nur in Azure neben diesem Code (z. B. logo-kunde.png), geht erst nach dem Login raus
+function customerLogo(name) {
+  const slug = name.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+  try { return "data:image/png;base64," + fs.readFileSync(path.join(__dirname, "logo-" + slug + ".png")).toString("base64") } catch (e) { return null }
+}
+
 // Nur der Kundenname, fuer das Feld "Benutzername". Braucht den richtigen geheimen Link, aber noch kein Passwort.
 async function customerName(planId, key) {
   const token = await appToken()
@@ -67,6 +75,7 @@ async function customerData(planId, key, password) {
   const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0
   return {
     name: shownName(plan),
+    logo: customerLogo(shownName(plan)),
     projects: buckets.map(b => {
       const own = tasks.filter(t => t.bucketId === b.id)
       const open = own.filter(t => t.percentComplete < 100).sort((x, y) => compare(x.hint, y.hint))
@@ -105,13 +114,13 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .g-point{position:absolute;top:9px;width:12px;height:12px;margin-left:-6px;background:#3b66c4;transform:rotate(45deg)}
 .g-bar.done,.g-point.done{background:#5cc299}.g-bar.late,.g-point.late{background:#d32f2f}.g-week{position:absolute;top:0;bottom:-1px;border-left:1px solid #eef0f5;padding-left:3px;font-size:11px;color:#8a93a6;white-space:nowrap}
 .g-task{min-height:48px}.g-date{position:absolute;z-index:1;top:25px;transform:translateX(-50%);padding:0 3px;background:#fff;font-size:12px;color:#172033;white-space:nowrap}
-.g-legend{margin-top:12px;font-size:12px;color:#6b7589}
+#logo{display:block;width:150px;height:auto;margin:-8px auto 16px}.g-legend{margin-top:12px;font-size:12px;color:#6b7589}
 
 @font-face{font-family:"Playfair Display";font-weight:400;font-display:swap;src:url("https://lahmannconsulting.de/wp-content/uploads/fonts/nuFvD-vYSZviVYUb_rj3ij__anPXJzDwcbmjWBN2PKdFvUDVZNLo_U2r.woff2") format("woff2")}
 #banner{display:flex;justify-content:center;align-items:center;gap:24px;padding:0 16px;background:#fff;border-bottom:1px solid #0d7d7d}
 #banner img{width:120px;height:120px;flex:none}#banner span{font:400 clamp(20px,5vw,64px)/1.3 "Playfair Display",Georgia,serif;color:#0d7d7d}
 @media(max-width:600px){#banner{gap:10px}#banner img{width:64px;height:64px}}
-</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><main><h1 id="name">Projektstand</h1><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button></div><div id="grid"></div><div id="gantt" hidden></div></main>
+</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><main><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button></div><div id="grid"></div><div id="gantt" hidden></div></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
@@ -228,6 +237,10 @@ async function load() {
     form.remove()
   }
   document.getElementById("name").textContent = data.name
+  if (data.logo) {
+    const logo = document.getElementById("logo")
+    logo.src = data.logo; logo.alt = "Logo " + data.name; logo.hidden = false
+  }
   // Zuerst nach dem naechsten offenen Termin (ueberfaellige ganz vorn, ohne Termin ans Ende)
   const nextDate = pr => pr.open.map(t => t.due).filter(Boolean).sort()[0] || "9999"
   data.projects.sort((a, b) => nextDate(a).localeCompare(nextDate(b)) || b.progress - a.progress)
