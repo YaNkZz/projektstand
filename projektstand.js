@@ -662,9 +662,9 @@ function todoTask(tag, task, cls) {
 
 function renderTodo(buckets, tasks) {
   $("grid").className = ""
-  // Erledigtes wird hier nicht gezeigt, auch nicht die Spalte "Done"
+  // Erledigtes wird hier nicht gezeigt, auch nicht die Spalte "Done". "DoD" wird nicht gebraucht
   const openOf = bucket => tasks.filter(t => t.bucketId === bucket.id && t.percentComplete < 100).sort(byHint)
-  $("grid").replaceChildren(...buckets.filter(b => openOf(b).length || !/^\s*(done|erledigt)\s*$/i.test(b.name)).map(bucket => {
+  $("grid").replaceChildren(...buckets.filter(b => !/^\s*dod\s*$/i.test(b.name) && (openOf(b).length || !/^\s*(done|erledigt)\s*$/i.test(b.name))).map(bucket => {
     const open = openOf(bucket)
     const card = el("section", "", "card")
     card.append(el("h2", bucket.name), el("div", open.length + " offen", "meta"), el("div", "Offen", "label"))
