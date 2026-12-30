@@ -185,6 +185,9 @@ async function load() {
   const data = await res.json()
   document.getElementById("form").hidden = true
   document.getElementById("name").textContent = data.name
+  // Zuerst nach dem naechsten offenen Termin (ueberfaellige ganz vorn, ohne Termin ans Ende)
+  const nextDate = pr => pr.open.map(t => t.due).filter(Boolean).sort()[0] || "9999"
+  data.projects.sort((a, b) => nextDate(a).localeCompare(nextDate(b)) || b.progress - a.progress)
   document.getElementById("grid").replaceChildren(...data.projects.map(pr => {
     const card = el("section"), top = el("div"), bar = el("div"), fill = el("div"), meta = el("div", pr.done.length + " von " + (pr.done.length + pr.open.length) + " Aufgaben erledigt")
     top.className = "top"; bar.className = "bar"; meta.className = "meta"
