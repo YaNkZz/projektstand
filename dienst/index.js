@@ -92,7 +92,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .g-today{position:absolute;top:0;bottom:-1px;width:2px;background:#d32f2f}.g-bar{position:absolute;top:9px;height:12px;min-width:6px;border-radius:99px;background:#3b66c4}
 .g-point{position:absolute;top:9px;width:12px;height:12px;margin-left:-6px;background:#3b66c4;transform:rotate(45deg)}
 .g-bar.done,.g-point.done{background:#5cc299}.g-bar.late,.g-point.late{background:#d32f2f}.g-week{position:absolute;top:0;bottom:-1px;border-left:1px solid #eef0f5;padding-left:3px;font-size:11px;color:#8a93a6;white-space:nowrap}
-.g-date{position:absolute;z-index:1;top:5px;padding:0 3px;background:#fff;font-size:12px;color:#172033;white-space:nowrap}
+.g-task{min-height:48px}.g-date{position:absolute;z-index:1;top:25px;transform:translateX(-50%);padding:0 3px;background:#fff;font-size:12px;color:#172033;white-space:nowrap}
 .g-legend{margin-top:12px;font-size:12px;color:#6b7589}
 </style><main><h1 id="name">Projektstand</h1><form id="form"><label>Passwort <input id="pw" type="password" required autofocus></label> <button>Anzeigen</button></form><p id="stand"></p><button id="view" type="button" hidden>Gantt Ansicht</button><div id="grid"></div><div id="gantt" hidden></div></main>
 <script>
@@ -138,15 +138,7 @@ function renderGantt(projects) {
   const first = new Date(Math.min(today, ...items.map(i => i.from)) * DAY)
   const last = new Date(Math.max(today, ...items.map(i => i.to)) * DAY)
   const min = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1) / DAY
-  let max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
-  // Rechts Platz fuer das Datum lassen: Achse notfalls um weitere Monate verlaengern
-  const lastEnd = Math.max(...items.map(i => i.to)) + 1
-  const longest = Math.max(...items.map(i => (i.task.until ? 38 : i.task.time ? 28 : 18) + (i.task.place ? short(i.task.place).length + 2 : 0) + (i.point ? 0 : 10)))
-  const room = Math.min(.55, (longest * 6.3 + 20) / 680)
-  while ((lastEnd - min) / (max - min) > 1 - room) {
-    const d = new Date(max * DAY)
-    max = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / DAY
-  }
+  const max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
   const pos = d => (d - min) / (max - min) * 100 + "%"
   const inner = div("g-inner")
   const mark = (track, cls, left) => { const n = div(cls); n.style.left = left; track.append(n); return n }
@@ -174,20 +166,21 @@ function renderGantt(projects) {
     mondays.forEach(d => mark(groupTrack, "g-week", pos(d)))
     mark(groupTrack, "g-today", pos(today + 0.5))
     for (const item of group.items) {
-      const t = item.task, track = row(t.title)
+      const t = item.task, track = row(t.title, "g-task")
       mondays.forEach(d => mark(track, "g-week", pos(d)))
       mark(track, "g-today", pos(today + 0.5))
       const state = item.done ? " done" : t.due && dayOf(t.due) < today ? " late" : ""
       const node = mark(track, (item.point ? "g-point" : "g-bar") + state, pos(item.point ? item.from + 0.5 : item.from))
       if (!item.point) node.style.width = (item.to - item.from + 1) / (max - min) * 100 + "%"
-      // Datum sichtbar neben Raute bzw. Balken, immer rechts davon
+      // Datum sichtbar unter Raute bzw. Balken
       const day = v => new Date(v).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
       const text = (item.point ? day(t.due || t.start) : date(t.start) + " bis " + date(t.due)) + (t.time ? ", " + span(t) : "")
         + (t.place ? ", " + short(t.place) : "")
       node.title = t.title + ": " + text
       const label = div("g-date", text)
-      const end = (item.to + 1 - min) / (max - min)
-      label.style.left = "calc(" + (item.point ? (item.from + .5 - min) / (max - min) : end) * 100 + "% + 12px)"
+      const center = (item.point ? item.from + .5 - min : (item.from + item.to + 1) / 2 - min) / (max - min)
+      const half = Math.ceil(text.length * 3.2) + 4 + "px"
+      label.style.left = "clamp(" + half + ", " + center * 100 + "%, calc(100% - " + half + "))"
       track.append(label)
     }
   }
