@@ -619,7 +619,7 @@ function render(allBuckets, allTasks) {
       card.append(el("div", "keine offene Aufgabe", "muted"))
     }
     if (open.length > 1) {
-      card.append(el("div", "Danach", "label"))
+      card.append(el("div", "Weitere Schritte", "label"))
       for (const task of open.slice(1)) {
         const line = entry("div", task, "muted entry")
         clickEdit(line, () => editTask(task.id))
