@@ -27,7 +27,8 @@ async function read(token, path) {
 }
 
 // Nur Titel und Termin verlassen den Dienst, keine Notizen, keine Personen
-const slim = t => ({ title: t.title, due: t.dueDateTime ? t.dueDateTime.slice(0, 10) : null })
+const slim = t => ({ title: t.title, due: t.dueDateTime ? t.dueDateTime.slice(0, 10) : null,
+  start: t.startDateTime ? t.startDateTime.slice(0, 10) : null })
 
 async function customerData(planId, key, password) {
   const token = await appToken()
@@ -51,7 +52,7 @@ async function customerData(planId, key, password) {
       const open = own.filter(t => t.percentComplete < 100).sort((x, y) => compare(x.hint, y.hint))
       // Fortschritt wie auf der Teamseite: Mittelwert aller Aufgaben
       const progress = own.length ? Math.round(own.reduce((sum, t) => sum + t.percentComplete, 0) / own.length) : 0
-      return { name: b.name, progress,
+      return { id: b.id, name: b.name, progress,
         done: own.filter(t => t.percentComplete === 100).sort((x, y) => x.title.localeCompare(y.title, "de", { numeric: true })).map(slim),
         open: open.map(slim) }
     }).filter(p => p.done.length || p.open.length)
@@ -70,12 +71,90 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.percent{font-size:14px;font-weight:700;padding:3px 11px;border-radius:999px;background:#e7f4ee;color:#1f6b4b;white-space:nowrap}
 .bar{height:6px;border-radius:99px;background:#edf0f5;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#2f8f68,#5cc299)}
 .meta{margin-top:8px;font-size:13px;color:#6b7589}li.late{color:#a32020}
-</style><main><h1 id="name">Projektstand</h1><form id="form"><label>Passwort <input id="pw" type="password" required autofocus></label> <button>Anzeigen</button></form><p id="stand"></p><div id="grid"></div></main>
+[hidden]{display:none!important}#view{display:block;margin:0 auto 16px;cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
+.note{display:block;margin-top:18px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}
+.note textarea{display:block;box-sizing:border-box;width:100%;min-height:80px;margin-top:6px;padding:9px 11px;border:1px solid #c9d0de;border-radius:8px;font:15px/1.5 inherit;font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:400;color:#172033;resize:vertical}
+.note small{display:block;margin-top:4px;font-size:12px;letter-spacing:normal;text-transform:none;font-weight:400}
+#gantt{background:#fff;border:2px solid #e6e9f0;border-radius:18px;padding:18px;overflow-x:auto}.g-inner{min-width:760px}
+.g-row{display:grid;grid-template-columns:220px 1fr;min-height:30px}.g-name{position:sticky;left:0;z-index:2;background:#fff;padding:5px 12px 5px 0;font-size:13px;color:#4a5468;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.g-group .g-name{padding-top:14px;font-weight:700;font-size:15px;color:#14213d}.g-track{position:relative;border-bottom:1px solid #f0f2f6}
+.g-month{position:absolute;top:0;bottom:0;border-left:1px solid #e6e9f0;padding-left:6px;font-size:12px;color:#8a93a6;white-space:nowrap}
+.g-today{position:absolute;top:0;bottom:-1px;width:2px;background:#d32f2f}.g-bar{position:absolute;top:9px;height:12px;min-width:6px;border-radius:99px;background:#3b66c4}
+.g-point{position:absolute;top:9px;width:12px;height:12px;margin-left:-6px;background:#3b66c4;transform:rotate(45deg)}
+.g-bar.done,.g-point.done{background:#5cc299}.g-bar.late,.g-point.late{background:#d32f2f}.g-legend{margin-top:12px;font-size:12px;color:#6b7589}
+</style><main><h1 id="name">Projektstand</h1><form id="form"><label>Passwort <input id="pw" type="password" required autofocus></label> <button>Anzeigen</button></form><p id="stand"></p><button id="view" type="button" hidden>Gantt Ansicht</button><div id="grid"></div><div id="gantt" hidden></div></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const line = t => el("li", t.title + (t.due ? " (" + t.due.split("-").reverse().join(".") + ")" : ""))
 // Kalendertage bis zum Termin, negativ = vorbei
 const daysUntil = due => { const now = new Date(); return Math.round((Date.parse(due) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000) }
+// Eigene Notizen des Kunden: bleiben nur in seinem Browser, nichts wird gesendet
+function note(id) {
+  const box = el("label", "Meine Notizen"), field = el("textarea"), hint = el("small", "Wird nur in diesem Browser gespeichert.")
+  const key = "notiz." + id
+  box.className = "note"
+  try { field.value = localStorage.getItem(key) || "" } catch (e) { hint.textContent = "Speichern ist in diesem Browser nicht möglich." }
+  field.oninput = () => {
+    try { localStorage.setItem(key, field.value) } catch (e) { hint.textContent = "Speichern ist in diesem Browser nicht möglich." }
+  }
+  box.append(field, hint)
+  return box
+}
+// Gantt wie auf der Teamseite, nur zum Ansehen
+function renderGantt(projects) {
+  const box = document.getElementById("gantt")
+  box.replaceChildren()
+  const DAY = 86400000
+  const dayOf = v => Date.parse(v) / DAY
+  const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY
+  const date = v => v.split("-").reverse().join(".")
+  const groups = projects.map(pr => ({ name: pr.name, items: pr.done.map(t => [t, true]).concat(pr.open.map(t => [t, false]))
+    .filter(([t]) => t.start || t.due).map(([t, done]) => {
+      const a = dayOf(t.start || t.due), b = dayOf(t.due || t.start)
+      return { task: t, done, from: Math.min(a, b), to: Math.max(a, b), point: !(t.start && t.due) }
+    }).sort((a, b) => a.from - b.from || a.to - b.to) })).filter(g => g.items.length)
+  const items = groups.flatMap(g => g.items)
+  const div = (cls, text) => { const n = el("div", text); n.className = cls; return n }
+  if (!items.length) { box.append(div("g-legend", "Noch keine Aufgabe hat ein Datum.")); return }
+  const first = new Date(Math.min(today, ...items.map(i => i.from)) * DAY)
+  const last = new Date(Math.max(today, ...items.map(i => i.to)) * DAY)
+  const min = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1) / DAY
+  const max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
+  const pos = d => (d - min) / (max - min) * 100 + "%"
+  const inner = div("g-inner")
+  const mark = (track, cls, left) => { const n = div(cls); n.style.left = left; track.append(n); return n }
+  const row = (name, cls) => {
+    const line = div(cls ? "g-row " + cls : "g-row"), title = div("g-name", name), track = div("g-track")
+    title.title = name; line.append(title, track); inner.append(line)
+    return track
+  }
+  const head = row("")
+  const step = Math.ceil((max - min) / 300)
+  for (let d = new Date(min * DAY); d.getTime() / DAY < max; d.setUTCMonth(d.getUTCMonth() + step))
+    mark(head, "g-month", pos(d.getTime() / DAY)).textContent = d.toLocaleDateString("de-DE", { month: "short", year: "2-digit", timeZone: "UTC" })
+  mark(head, "g-today", pos(today + 0.5))
+  for (const group of groups) {
+    mark(row(group.name, "g-group"), "g-today", pos(today + 0.5))
+    for (const item of group.items) {
+      const t = item.task, track = row(t.title)
+      mark(track, "g-today", pos(today + 0.5))
+      const state = item.done ? " done" : t.due && dayOf(t.due) < today ? " late" : ""
+      const node = mark(track, (item.point ? "g-point" : "g-bar") + state, pos(item.point ? item.from + 0.5 : item.from))
+      if (!item.point) node.style.width = (item.to - item.from + 1) / (max - min) * 100 + "%"
+      node.title = t.title + ": " + (item.point ? date(t.due || t.start) : date(t.start) + " bis " + date(t.due))
+    }
+  }
+  const missing = projects.reduce((n, pr) => n + pr.done.length + pr.open.length, 0) - items.length
+  box.append(inner, div("g-legend", "Blau offen, Grün erledigt, Rot überfällig, rote Linie heute, Raute nur ein Datum."
+    + (missing ? " Ohne Datum und daher nicht gezeigt: " + missing : "")))
+}
+let gantt = false
+function showView() {
+  document.getElementById("grid").hidden = gantt
+  document.getElementById("gantt").hidden = !gantt
+  document.getElementById("view").textContent = gantt ? "Karten Ansicht" : "Gantt Ansicht"
+}
+document.getElementById("view").onclick = () => { gantt = !gantt; showView() }
 async function load() {
   const [p, k] = location.hash.slice(1).split(".")
   const res = await fetch(location.pathname, { method: "POST", body: JSON.stringify({ p, k, pw: document.getElementById("pw").value }) })
@@ -100,8 +179,12 @@ async function load() {
         return item
       })); card.append(el("h3", title), ul)
     }
+    card.append(note(p + "." + pr.id))
     return card
   }))
+  renderGantt(data.projects)
+  document.getElementById("view").hidden = false
+  showView()
   document.getElementById("stand").textContent = "Stand: " + new Date().toLocaleString("de-DE")
 }
 document.getElementById("form").onsubmit = e => {
