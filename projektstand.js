@@ -1,7 +1,7 @@
 // Projektstand Dashboard. Diese Datei liegt bei GitHub Pages.
 ;(() => {
 const root = document.getElementById("ps-root")
-root.innerHTML = "<div id=\"ps\">\n<style>\n  /* Grundflaeche, breiter als die Textspalte und per Skript zentriert */\n  #ps { box-sizing: border-box; position: relative; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important;\n    padding: 48px clamp(16px, 3vw, 40px); border-radius: 24px; background: #f4f6f9; color: #172033;\n    font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; }\n  #ps *, #ps *::before { box-sizing: border-box; }\n  /* Seitentitel von WordPress ausblenden */\n  .wp-block-post-title, .entry-title, .page-title { display: none !important; }\n  #ps header { display: flex; flex-direction: column; align-items: center; gap: 28px; }\n  #ps h1 { margin: 0; padding: 0; font-family: inherit; font-size: clamp(1.8rem, 3.5vw, 2.4rem); font-weight: 750; line-height: 1.2; letter-spacing: -.02em; color: #14213d; text-align: center; }\n  #ps header button { font-family: inherit; font-size: .95rem; font-weight: 600; line-height: 1; padding: 13px 30px; border: 0; border-radius: 999px; background: #14213d; color: #fff;\n    cursor: pointer; box-shadow: 0 6px 16px rgba(20,33,61,.22); }\n  #ps header button:hover { background: #22345e; }\n  #ps button:focus-visible { outline: 3px solid #5b8def; outline-offset: 2px; }\n  #ps #ps-customer { font-family: inherit; font-size: .95rem; font-weight: 600; color: #14213d; background-color: #fff; border: 1px solid #c9d0de; border-radius: 999px; padding: 10px 18px; margin: -10px 0 0; width: min(320px, 100%); cursor: pointer; }\n  #ps #ps-customer[hidden] { display: none; }\n  #ps #ps-grid.single { grid-template-columns: minmax(0, 560px); justify-content: center; }\n  #ps #ps-status { margin: 16px 0 28px; min-height: 1.5em; text-align: center; font-size: .82rem; color: #6b7589; }\n  #ps #ps-grid { display: grid; gap: 22px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }\n  #ps .card { background: #fff; border: 2px solid #e6e9f0; border-radius: 18px; padding: 24px; box-shadow: 0 1px 2px rgba(20,33,61,.04), 0 10px 30px rgba(20,33,61,.06); }\n  #ps .card.soon { border-color: #f2b600; box-shadow: 0 0 0 3px rgba(242,182,0,.18), 0 10px 30px rgba(20,33,61,.06); }\n  #ps .card.urgent { border-color: #d32f2f; box-shadow: 0 0 0 3px rgba(211,47,47,.16), 0 10px 30px rgba(20,33,61,.06); }\n  #ps .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }\n  #ps .card h2 { margin: 0; padding: 0; font-family: inherit; font-size: 1.2rem; font-weight: 700; line-height: 1.3; color: #14213d; }\n  #ps .percent { font-size: .85rem; font-weight: 700; padding: 3px 11px; border-radius: 999px; background: #e7f4ee; color: #1f6b4b; white-space: nowrap; }\n  #ps .bar { height: 6px; border-radius: 99px; background: #edf0f5; overflow: hidden; }\n  #ps .bar div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #2f8f68, #5cc299); }\n  #ps .meta { margin-top: 8px; font-size: .8rem; color: #6b7589; }\n  #ps .label { margin: 20px 0 8px; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8a93a6; }\n  #ps .muted { font-size: .92rem; color: #8a93a6; }\n  #ps ul.done { list-style: none; margin: 0; padding: 0; }\n  #ps ul.done li { position: relative; margin: 0 0 6px; padding-left: 28px; font-size: .92rem; color: #4a5468; }\n  #ps ul.done li::before { content: \"\\2713\"; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%;\n    background: #e7f4ee; color: #1f6b4b; font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center; }\n  #ps .step { background: #f4f6fb; border-radius: 12px; padding: 12px 14px; font-weight: 600; font-size: .95rem; }\n  #ps .step.late { background: #fdeeee; color: #a32020; }\n  #ps .details { display: block; width: fit-content; min-height: 0; margin: 0; padding: 0; line-height: 1.5; border: 0; background: none; box-shadow: none; cursor: pointer; font-family: inherit; font-size: .78rem; font-weight: 600; color: #3b66c4; }\n  #ps .note { margin-top: 6px; padding: 10px 12px; border-left: 3px solid #c5d2ee; background: #fff; border-radius: 0 8px 8px 0; font-size: .85rem; font-weight: 400; color: #4a5468; white-space: pre-line; }\n  #ps, #ps * { transition: none !important; animation: none !important; }\n  /* Platz fuer den Scrollbalken freihalten, damit sich nichts seitlich verschiebt */\n  html { scrollbar-gutter: stable; }\n  /* erst anzeigen, wenn der Kasten an seinem Platz steht */\n  #ps { visibility: hidden; }\n  /* Bearbeiten */\n  #ps .click { cursor: pointer; border-radius: 6px; }\n  #ps .click:hover { outline: 2px solid #c5d2ee; outline-offset: 2px; }\n  #ps .edit { display: block; margin-top: 14px; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; font-family: inherit; font-size: .78rem; font-weight: 600; color: #3b66c4; }\n  #ps .g-row[role=button] { cursor: pointer; }\n  #ps .g-row[role=button]:hover .g-name { color: #3b66c4; text-decoration: underline; }\n  #ps dialog { width: min(480px, 92vw); border: 0; border-radius: 18px; padding: 24px; color: #172033; box-shadow: 0 20px 60px rgba(20,33,61,.35); }\n  #ps dialog::backdrop { background: rgba(20,33,61,.45); }\n  #ps dialog h2 { margin: 0 0 16px; font-size: 1.2rem; color: #14213d; }\n  #ps dialog label { display: block; margin-bottom: 12px; font-size: .8rem; font-weight: 700; color: #6b7589; }\n  #ps dialog input, #ps dialog textarea, #ps dialog select { display: block; width: 100%; margin-top: 4px; padding: 9px 11px; border: 1px solid #c9d0de; border-radius: 8px; font: inherit; font-size: .95rem; font-weight: 400; color: #172033; background: #fff; }\n  #ps dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }\n  #ps dialog .actions button { padding: 6px 14px; line-height: 1.3; font-size: .82rem !important; border: 1px solid #14213d; border-radius: 999px; background: #fff; color: #14213d; font: inherit; font-weight: 600; cursor: pointer; }\n  #ps dialog .actions button[type=submit] { background: #14213d; color: #fff; }\n  #ps dialog .error { min-height: 1.3em; font-size: .85rem; color: #a32020; }\n  #ps .sub { font-weight: 400; font-size: .85rem; color: #6b7589; }\n  #ps .muted.entry { margin-bottom: 10px; }\n  #ps .step.late .sub { color: #a32020; }\n  #ps dialog .clear { margin: -4px 0 12px; }\n  /* Gantt Ansicht */\n  #ps .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }\n  #ps #ps-gantt { background: #fff; border: 2px solid #e6e9f0; border-radius: 18px; padding: 18px; overflow-x: auto; }\n  #ps .g-inner { min-width: 900px; }\n  #ps .g-row { display: grid; grid-template-columns: 220px 1fr; align-items: stretch; min-height: 30px; }\n  #ps .g-name { position: sticky; left: 0; z-index: 2; background: #fff; padding: 5px 12px 5px 0; font-size: .85rem; color: #4a5468; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n  #ps .g-group .g-name { padding-top: 14px; font-weight: 700; font-size: .95rem; color: #14213d; }\n  #ps .g-track { position: relative; border-bottom: 1px solid #f0f2f6; }\n  #ps .g-month { position: absolute; top: 0; bottom: 0; border-left: 1px solid #e6e9f0; padding-left: 6px; font-size: .75rem; color: #8a93a6; white-space: nowrap; }\n  #ps .g-today { position: absolute; top: 0; bottom: -1px; width: 2px; background: #d32f2f; }\n  #ps .g-bar { position: absolute; top: 9px; height: 12px; min-width: 6px; border-radius: 99px; background: #3b66c4; }\n  #ps .g-point { position: absolute; top: 9px; width: 12px; height: 12px; margin-left: -6px; background: #3b66c4; transform: rotate(45deg); }\n  #ps .g-bar.done, #ps .g-point.done { background: #5cc299; }\n  #ps .g-bar.late, #ps .g-point.late { background: #d32f2f; }\n  #ps .g-week { position: absolute; top: 0; bottom: -1px; border-left: 1px solid #eef0f5; padding-left: 3px; font-size: .7rem; color: #8a93a6; white-space: nowrap; }\n  #ps .g-task { min-height: 48px; }\n  #ps .g-date { position: absolute; z-index: 1; top: 25px; transform: translateX(-50%); padding: 0 3px; background: #fff; font-size: .75rem; color: #172033; white-space: nowrap; }\n  #ps .g-legend { margin-top: 12px; font-size: .78rem; color: #6b7589; }\n  #ps [hidden] { display: none !important; }\n</style>\n<header>\n  <h1>Projektstand</h1>\n  <div class=\"buttons\">\n    <button id=\"ps-login\">Anmelden</button>\n    <button id=\"ps-view\" hidden=\"\">Gantt Ansicht</button>\n    <button id=\"ps-reload\" hidden=\"\">Aktualisieren</button>\n    <button id=\"ps-share\" hidden=\"\">Share</button>\n  </div>\n  <select id=\"ps-customer\" aria-label=\"Kundenauswahl\" hidden=\"\"></select>\n</header>\n<p id=\"ps-status\"></p>\n<div id=\"ps-grid\"></div>\n<div id=\"ps-gantt\" hidden=\"\"></div>\n<dialog id=\"ps-dialog\"></dialog>\n</div>\n"
+root.innerHTML = "<div id=\"ps\">\n<style>\n  /* Grundflaeche, breiter als die Textspalte und per Skript zentriert */\n  #ps { box-sizing: border-box; position: relative; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important;\n    padding: 48px clamp(16px, 3vw, 40px); border-radius: 24px; background: #f4f6f9; color: #172033;\n    font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; }\n  #ps *, #ps *::before { box-sizing: border-box; }\n  /* Seitentitel von WordPress ausblenden */\n  .wp-block-post-title, .entry-title, .page-title { display: none !important; }\n  #ps header { display: flex; flex-direction: column; align-items: center; gap: 28px; }\n  #ps h1 { margin: 0; padding: 0; font-family: inherit; font-size: clamp(1.8rem, 3.5vw, 2.4rem); font-weight: 750; line-height: 1.2; letter-spacing: -.02em; color: #14213d; text-align: center; }\n  #ps header button { font-family: inherit; font-size: .95rem; font-weight: 600; line-height: 1; padding: 13px 30px; border: 0; border-radius: 999px; background: #14213d; color: #fff;\n    cursor: pointer; box-shadow: 0 6px 16px rgba(20,33,61,.22); }\n  #ps header button:hover { background: #22345e; }\n  #ps button:focus-visible { outline: 3px solid #5b8def; outline-offset: 2px; }\n  #ps #ps-customer { font-family: inherit; font-size: .95rem; font-weight: 600; color: #14213d; background-color: #fff; border: 1px solid #c9d0de; border-radius: 999px; padding: 10px 18px; margin: -10px 0 0; width: min(320px, 100%); cursor: pointer; }\n  #ps #ps-customer[hidden] { display: none; }\n  #ps #ps-grid.single { grid-template-columns: minmax(0, 560px); justify-content: center; }\n  #ps #ps-status { margin: 16px 0 28px; min-height: 1.5em; text-align: center; font-size: .82rem; color: #6b7589; }\n  #ps #ps-grid { display: grid; gap: 22px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }\n  #ps .card { background: #fff; border: 2px solid #e6e9f0; border-radius: 18px; padding: 24px; box-shadow: 0 1px 2px rgba(20,33,61,.04), 0 10px 30px rgba(20,33,61,.06); }\n  #ps .card.soon { border-color: #f2b600; box-shadow: 0 0 0 3px rgba(242,182,0,.18), 0 10px 30px rgba(20,33,61,.06); }\n  #ps .card.urgent { border-color: #d32f2f; box-shadow: 0 0 0 3px rgba(211,47,47,.16), 0 10px 30px rgba(20,33,61,.06); }\n  #ps .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }\n  #ps .card h2 { margin: 0; padding: 0; font-family: inherit; font-size: 1.2rem; font-weight: 700; line-height: 1.3; color: #14213d; }\n  #ps .percent { font-size: .85rem; font-weight: 700; padding: 3px 11px; border-radius: 999px; background: #e7f4ee; color: #1f6b4b; white-space: nowrap; }\n  #ps .bar { height: 6px; border-radius: 99px; background: #edf0f5; overflow: hidden; }\n  #ps .bar div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #2f8f68, #5cc299); }\n  #ps .meta { margin-top: 8px; font-size: .8rem; color: #6b7589; }\n  #ps .label { margin: 20px 0 8px; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8a93a6; }\n  #ps .muted { font-size: .92rem; color: #8a93a6; }\n  #ps ul.done { list-style: none; margin: 0; padding: 0; }\n  #ps ul.done li { position: relative; margin: 0 0 6px; padding-left: 28px; font-size: .92rem; color: #4a5468; }\n  #ps ul.done li::before { content: \"\\2713\"; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%;\n    background: #e7f4ee; color: #1f6b4b; font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center; }\n  #ps .step { background: #f4f6fb; border-radius: 12px; padding: 12px 14px; font-weight: 600; font-size: .95rem; }\n  #ps .step.late { background: #fdeeee; color: #a32020; }\n  #ps .details { display: block; width: fit-content; min-height: 0; margin: 0; padding: 0; line-height: 1.5; border: 0; background: none; box-shadow: none; cursor: pointer; font-family: inherit; font-size: .78rem; font-weight: 600; color: #3b66c4; }\n  #ps .note { margin-top: 6px; padding: 10px 12px; border-left: 3px solid #c5d2ee; background: #fff; border-radius: 0 8px 8px 0; font-size: .85rem; font-weight: 400; color: #4a5468; white-space: pre-line; }\n  #ps, #ps * { transition: none !important; animation: none !important; }\n  /* Platz fuer den Scrollbalken freihalten, damit sich nichts seitlich verschiebt */\n  html { scrollbar-gutter: stable; }\n  /* erst anzeigen, wenn der Kasten an seinem Platz steht */\n  #ps { visibility: hidden; }\n  /* Bearbeiten */\n  #ps .click { cursor: pointer; border-radius: 6px; }\n  #ps .click:hover { outline: 2px solid #c5d2ee; outline-offset: 2px; }\n  #ps .edit { display: block; margin-top: 14px; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; font-family: inherit; font-size: .78rem; font-weight: 600; color: #3b66c4; }\n  #ps .g-row[role=button] { cursor: pointer; }\n  #ps .g-row[role=button]:hover .g-name { color: #3b66c4; text-decoration: underline; }\n  #ps dialog { width: min(480px, 92vw); border: 0; border-radius: 18px; padding: 24px; color: #172033; box-shadow: 0 20px 60px rgba(20,33,61,.35); }\n  #ps dialog::backdrop { background: rgba(20,33,61,.45); }\n  #ps dialog h2 { margin: 0 0 16px; font-size: 1.2rem; color: #14213d; }\n  #ps dialog label { display: block; margin-bottom: 12px; font-size: .8rem; font-weight: 700; color: #6b7589; }\n  #ps dialog input, #ps dialog textarea, #ps dialog select { display: block; width: 100%; margin-top: 4px; padding: 9px 11px; border: 1px solid #c9d0de; border-radius: 8px; font: inherit; font-size: .95rem; font-weight: 400; color: #172033; background: #fff; }\n  #ps dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }\n  #ps dialog .actions button { padding: 6px 14px; line-height: 1.3; font-size: .82rem !important; border: 1px solid #14213d; border-radius: 999px; background: #fff; color: #14213d; font: inherit; font-weight: 600; cursor: pointer; }\n  #ps dialog .actions button[type=submit] { background: #14213d; color: #fff; }\n  #ps dialog .error { min-height: 1.3em; font-size: .85rem; color: #a32020; }\n  #ps .sub { font-weight: 400; font-size: .85rem; color: #6b7589; }\n  #ps .muted.entry { margin-bottom: 10px; }\n  #ps .step.late .sub { color: #a32020; }\n  #ps dialog .clear { margin: -4px 0 12px; }\n  /* Gantt Ansicht */\n  #ps .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }\n  #ps #ps-gantt { background: #fff; border: 2px solid #e6e9f0; border-radius: 18px; padding: 18px; overflow-x: auto; }\n  #ps .g-inner { min-width: 900px; }\n  #ps .g-row { display: grid; grid-template-columns: 220px 1fr; align-items: stretch; min-height: 30px; }\n  #ps .g-name { position: sticky; left: 0; z-index: 2; background: #fff; padding: 5px 12px 5px 0; font-size: .85rem; color: #4a5468; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n  #ps .g-group .g-name { padding-top: 14px; font-weight: 700; font-size: .95rem; color: #14213d; }\n  #ps .g-track { position: relative; border-bottom: 1px solid #f0f2f6; }\n  #ps .g-month { position: absolute; top: 0; bottom: 0; border-left: 1px solid #e6e9f0; padding-left: 6px; font-size: .75rem; color: #8a93a6; white-space: nowrap; }\n  #ps .g-today { position: absolute; top: 0; bottom: -1px; width: 2px; background: #d32f2f; }\n  #ps .g-bar { position: absolute; top: 9px; height: 12px; min-width: 6px; border-radius: 99px; background: #3b66c4; }\n  #ps .g-point { position: absolute; top: 9px; width: 12px; height: 12px; margin-left: -6px; background: #3b66c4; transform: rotate(45deg); }\n  #ps .g-bar.done, #ps .g-point.done { background: #5cc299; }\n  #ps .g-bar.late, #ps .g-point.late { background: #d32f2f; }\n  #ps .g-week { position: absolute; top: 0; bottom: -1px; border-left: 1px solid #eef0f5; padding-left: 3px; font-size: .7rem; color: #8a93a6; white-space: nowrap; }\n  #ps .g-task { min-height: 48px; }\n  #ps .g-date { position: absolute; z-index: 1; top: 25px; transform: translateX(-50%); padding: 0 3px; background: #fff; font-size: .75rem; color: #172033; white-space: nowrap; }\n  #ps .g-legend { margin-top: 12px; font-size: .78rem; color: #6b7589; }\n  #ps ul.check { list-style: none; margin: 6px 0 0; padding: 0; font-weight: 400; font-size: .85rem; color: #4a5468; }\n  #ps ul.check li { padding-left: 20px; text-indent: -20px; }\n  #ps .step + .step, #ps .note + .step, #ps .details + .step { margin-top: 10px; }\n  #ps ul.done.spaced { margin-top: 16px; }\n  #ps [hidden] { display: none !important; }\n</style>\n<header>\n  <h1>Projektstand</h1>\n  <div class=\"buttons\">\n    <button id=\"ps-login\">Anmelden</button>\n    <button id=\"ps-view\" hidden=\"\">Gantt Ansicht</button>\n    <button id=\"ps-reload\" hidden=\"\">Aktualisieren</button>\n    <button id=\"ps-share\" hidden=\"\">Share</button>\n    <button id=\"ps-todo\" hidden=\"\">To-Do</button>\n  </div>\n  <select id=\"ps-customer\" aria-label=\"Kundenauswahl\" hidden=\"\"></select>\n</header>\n<p id=\"ps-status\"></p>\n<div id=\"ps-grid\"></div>\n<div id=\"ps-gantt\" hidden=\"\"></div>\n<dialog id=\"ps-dialog\"></dialog>\n</div>\n"
 ;(() => {
 // Breite an das Fenster anpassen und mittig setzen, unabhaengig von der WordPress Vorlage
 function fit() {
@@ -47,6 +47,8 @@ let customerPlans = []  // [{id, name}]
 const SHARE_URL = "https://lahmannkundenlink-b4gshgffc4hpa3h4.swedencentral-01.azurewebsites.net/api/kunde"
 // Keine Kunden: Plaene aus "Allgemein"
 const IGNORE = /^(allgemein|general|info e?-?mail|task board|board)$/i
+// Plan aus dem Kanal "Allgemein", er steht hinter dem Knopf "To-Do"
+const TODO_PLAN = "bJdFIp6DZUCLKe9X7ILrb5gABkku"
 // Beim Start wird dieser Plan gezeigt
 const DEFAULT_PLAN = "oMCXXeqMA0GGgL3lkOdPD5gAHgnF"
 
@@ -641,7 +643,79 @@ function render(allBuckets, allTasks) {
   }
 }
 
+// Ansicht "To-Do": die Spalten des Boards, Reihenfolge wie in Planner
+let todo = false
+const byHint = (a, b) => a.hint < b.hint ? -1 : a.hint > b.hint ? 1 : 0
+
+function todoTask(tag, task, cls) {
+  const node = entry(tag, task, cls)
+  if (task.checklist.length) {
+    const list = el("ul", "", "check")
+    list.append(...task.checklist.map(c => el("li", (c.isChecked ? "\u2611 " : "\u2610 ") + c.title)))
+    node.append(list)
+  }
+  clickEdit(node, () => editTask(task.id))
+  addNote(node, task)
+  return node
+}
+
+function renderTodo(buckets, tasks) {
+  $("grid").className = ""
+  $("grid").replaceChildren(...buckets.map(bucket => {
+    const own = tasks.filter(t => t.bucketId === bucket.id)
+    const open = own.filter(t => t.percentComplete < 100).sort(byHint)
+    const done = own.filter(t => t.percentComplete === 100)
+    const card = el("section", "", "card")
+    card.append(el("h2", bucket.name), el("div", open.length + " offen, " + done.length + " erledigt", "meta"), el("div", "Offen", "label"))
+    if (!open.length) card.append(el("div", "keine offene Aufgabe", "muted"))
+    card.append(...open.map(t => todoTask("div", t, "step")))
+    if (done.length) {
+      const list = el("ul", "", "done")
+      list.append(...done.map(t => todoTask("li", t)))
+      card.append(el("div", "Erledigt", "label"), list)
+    }
+    const add = el("button", "Neuer Punkt", "edit")
+    add.type = "button"
+    add.onclick = () => newTask(bucket, open.length ? open[open.length - 1].hint : "")
+    card.append(add)
+    return card
+  }))
+}
+
+async function loadTodo() {
+  status("Lade Daten ...")
+  const [buckets, tasks] = await Promise.all(["/buckets", "/tasks"].map(p => graph("/planner/plans/" + TODO_PLAN + p)))
+  await Promise.all(tasks.map(async t => {
+    t.hint = ""
+    t.checklist = []
+    // Reihenfolge nur fuer offene Aufgaben, Unterpunkte nur wo es welche gibt
+    if (t.percentComplete < 100) {
+      try { t.hint = (await getOne("/planner/tasks/" + t.id + "/bucketTaskBoardFormat")).orderHint || "" } catch (e) {}
+    }
+    if (t.checklistItemCount) {
+      const details = await getOne("/planner/tasks/" + t.id + "/details")
+      t.checklist = Object.values(details.checklist || {}).sort((a, b) => a.orderHint < b.orderHint ? -1 : 1)
+    }
+  }))
+  if (!todo) return  // inzwischen zurueck gewechselt
+  buckets.sort((a, b) => a.orderHint < b.orderHint ? -1 : a.orderHint > b.orderHint ? 1 : 0)
+  renderTodo(buckets, tasks)
+  status("Stand: " + new Date().toLocaleString("de-DE") + (notice ? ". " + notice : ""))
+  notice = ""
+}
+
+function showTodo() {
+  $("todo").textContent = todo ? "Projektstand" : "To-Do"
+  root.querySelector("h1").textContent = todo ? "To-Do" : "Projektstand"
+  for (const id of ["view", "share", "customer"]) $(id).hidden = true
+  $("gantt").hidden = true
+  $("grid").hidden = false
+  $("grid").replaceChildren()
+}
+$("todo").onclick = () => { todo = !todo; showTodo(); loadPlan().catch(e => status(e.message)) }
+
 async function loadPlan() {
+  if (todo) return loadTodo()
   status("Lade Daten ...")
   const parts = await Promise.all(customerPlans.map(p => Promise.all([
     graph("/planner/plans/" + p.id + "/buckets"),
@@ -659,6 +733,7 @@ async function loadPlan() {
     t.hint = (await res.json()).orderHint || ""
   }))
   const report = await fillWorkshopStarts(tasks)
+  if (todo) return  // inzwischen zu "To-Do" gewechselt
   render(buckets, tasks)
   status("Stand: " + new Date().toLocaleString("de-DE") + (report ? ". " + report : "") + (notice ? ". " + notice : ""))
   notice = ""
@@ -673,7 +748,7 @@ async function findPlans() {
       }
     } catch (e) { errors.push(e.message) }
   }
-  customerPlans = [...found.values()].filter(p => !IGNORE.test(p.title.trim()))
+  customerPlans = [...found.values()].filter(p => p.id !== TODO_PLAN && !IGNORE.test(p.title.trim()))
     .map(p => ({ id: p.id, name: p.title.trim() }))
     .sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }))
   if (!customerPlans.length) throw new Error("Keine Kundenpläne gefunden." + (errors.length ? " " + errors.join(" | ") : ""))
@@ -687,6 +762,7 @@ async function start() {
   }
   await findPlans()
   $("reload").hidden = false
+  $("todo").hidden = false
   $("login").hidden = true
   await loadPlan()
 }
