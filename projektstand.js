@@ -44,7 +44,7 @@ let app = null
 const TEAM = "48f15606-853d-473c-867d-0a0d04674988"
 let customerPlans = []  // [{id, name}]
 // Adresse des Kundendienstes (Ordner dienst). Solange leer, bleibt "Share" verborgen.
-const SHARE_URL = ""
+const SHARE_URL = "https://lahmannkundenlink-b4gshgffc4hpa3h4.swedencentral-01.azurewebsites.net/api/kunde"
 // Keine Kunden: Plaene aus "Allgemein"
 const IGNORE = /^(allgemein|general|info e?-?mail|task board|board)$/i
 // Der bisherige Sammelplan gehoert vorerst zu Kunde
