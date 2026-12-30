@@ -694,7 +694,7 @@ async function loadTodo() {
     }
     if (t.checklistItemCount) {
       const details = await getOne("/planner/tasks/" + t.id + "/details")
-      t.checklist = Object.values(details.checklist || {}).sort((a, b) => a.orderHint < b.orderHint ? -1 : 1)
+      t.checklist = Object.values(details.checklist || {}).sort((a, b) => a.orderHint < b.orderHint ? 1 : -1)
     }
   }))
   if (!todo) return  // inzwischen zurueck gewechselt
