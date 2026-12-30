@@ -698,7 +698,7 @@ async function loadTodo() {
     }
   }))
   if (!todo) return  // inzwischen zurueck gewechselt
-  buckets.sort((a, b) => a.orderHint < b.orderHint ? -1 : a.orderHint > b.orderHint ? 1 : 0)
+  buckets.sort((a, b) => a.orderHint < b.orderHint ? 1 : a.orderHint > b.orderHint ? -1 : 0)  // wie in Planner
   renderTodo(buckets, tasks)
   status("Stand: " + new Date().toLocaleString("de-DE") + (notice ? ". " + notice : ""))
   notice = ""
