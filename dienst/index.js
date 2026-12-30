@@ -91,7 +91,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.percent{font-size:14px;font-weight:700;padding:3px 11px;border-radius:999px;background:#e7f4ee;color:#1f6b4b;white-space:nowrap}
 .bar{height:6px;border-radius:99px;background:#edf0f5;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#2f8f68,#5cc299)}
 .meta{margin-top:8px;font-size:13px;color:#6b7589}li.late{color:#a32020}li{margin-bottom:10px}li .sub{font-size:13px;color:#6b7589}li.late .sub{color:#a32020}
-[hidden]{display:none!important}#view{display:block;margin:0 auto 16px;cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
+[hidden]{display:none!important}.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:16px}#view,#reload{cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
 .note{display:block;margin-top:18px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}
 .note textarea{display:block;box-sizing:border-box;width:100%;min-height:80px;margin-top:6px;padding:9px 11px;border:1px solid #c9d0de;border-radius:8px;font:15px/1.5 inherit;font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:400;color:#172033;resize:vertical}
 .note small{display:block;margin-top:4px;font-size:12px;letter-spacing:normal;text-transform:none;font-weight:400}
@@ -104,7 +104,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .g-bar.done,.g-point.done{background:#5cc299}.g-bar.late,.g-point.late{background:#d32f2f}.g-week{position:absolute;top:0;bottom:-1px;border-left:1px solid #eef0f5;padding-left:3px;font-size:11px;color:#8a93a6;white-space:nowrap}
 .g-task{min-height:48px}.g-date{position:absolute;z-index:1;top:25px;transform:translateX(-50%);padding:0 3px;background:#fff;font-size:12px;color:#172033;white-space:nowrap}
 .g-legend{margin-top:12px;font-size:12px;color:#6b7589}
-</style><main><h1 id="name">Projektstand</h1><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Login</button></form><p id="stand"></p><button id="view" type="button" hidden>Gantt Ansicht</button><div id="grid"></div><div id="gantt" hidden></div></main>
+</style><main><h1 id="name">Projektstand</h1><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button></div><div id="grid"></div><div id="gantt" hidden></div></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
@@ -205,17 +205,21 @@ function showView() {
   document.getElementById("view").textContent = gantt ? "Karten Ansicht" : "Gantt Ansicht"
 }
 document.getElementById("view").onclick = () => { gantt = !gantt; showView() }
+let password = ""  // nur im Arbeitsspeicher, fuer "Aktualisieren"
 async function load() {
   const [p, k] = location.hash.slice(1).split(".")
-  const res = await fetch(location.pathname, { method: "POST", body: JSON.stringify({ p, k, pw: document.getElementById("pw").value }) })
+  const res = await fetch(location.pathname, { method: "POST", body: JSON.stringify({ p, k, pw: password }) })
   if (!res.ok) throw new Error()
   const data = await res.json()
   // Dem Browser die gelungene Anmeldung zeigen, damit er das Speichern anbietet
-  if (window.PasswordCredential) {
-    navigator.credentials.store(new PasswordCredential({ id: data.name, password: document.getElementById("pw").value })).catch(() => {})
+  const form = document.getElementById("form")
+  if (form) {  // nur bei der ersten Anmeldung
+    if (window.PasswordCredential) {
+      navigator.credentials.store(new PasswordCredential({ id: data.name, password })).catch(() => {})
+    }
+    history.replaceState(null, "", location.href)
+    form.remove()
   }
-  history.replaceState(null, "", location.href)
-  document.getElementById("form").remove()
   document.getElementById("name").textContent = data.name
   // Zuerst nach dem naechsten offenen Termin (ueberfaellige ganz vorn, ohne Termin ans Ende)
   const nextDate = pr => pr.open.map(t => t.due).filter(Boolean).sort()[0] || "9999"
@@ -242,6 +246,7 @@ async function load() {
   }))
   renderGantt(data.projects)
   document.getElementById("view").hidden = false
+  document.getElementById("reload").hidden = false
   showView()
   document.getElementById("stand").textContent = "Stand: " + new Date().toLocaleString("de-DE")
 }
@@ -253,8 +258,13 @@ fetch(location.pathname, { method: "POST", body: JSON.stringify({ p: plan, k: se
   .catch(() => {})
 document.getElementById("form").onsubmit = e => {
   e.preventDefault()
+  password = document.getElementById("pw").value
   document.getElementById("stand").textContent = "Lade ..."
   load().catch(() => document.getElementById("stand").textContent = "Passwort oder Link ist nicht gültig.")
+}
+document.getElementById("reload").onclick = () => {
+  document.getElementById("stand").textContent = "Lade ..."
+  load().catch(() => document.getElementById("stand").textContent = "Aktualisieren hat nicht geklappt. Bitte die Seite neu laden.")
 }
 </script></html>`
 
