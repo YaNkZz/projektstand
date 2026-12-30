@@ -152,15 +152,25 @@ const weekBefore = day => new Date(Date.parse(day + "T00:00:00Z") - 7 * 86400000
 // Vorhandene Starttermine werden nicht ueberschrieben.
 async function fillWorkshopStarts(tasks) {
   const missing = tasks.filter(t => isWorkshop(t) && t.percentComplete < 100 && t.dueDateTime && !t.startDateTime)
+  const errors = []
+  let added = 0
   for (const t of missing) {
     const start = toIso(weekBefore(toInput(t.dueDateTime)))
     try {
       await patch("/planner/tasks/" + t.id, t["@odata.etag"], { startDateTime: start })
       t.startDateTime = start
+      added++
     } catch (e) {
-      console.warn("Start nicht gesetzt: " + t.title + ": " + e.message)
+      errors.push(t.title + ": " + e.message)
     }
   }
+  // Kurzer Bericht fuer die Statuszeile
+  const open = tasks.filter(t => isWorkshop(t) && t.percentComplete < 100)
+  return "Offene Workshops: " + open.length +
+    ", Start neu gesetzt: " + added +
+    ", Start schon vorhanden: " + (open.filter(t => t.startDateTime).length - added) +
+    ", ohne Endtermin: " + open.filter(t => !t.dueDateTime).length +
+    (errors.length ? ". Nicht gespeichert: " + errors.join(" | ") : "")
 }
 
 // Eingabefenster: fields = [{key, name, type, value, options}]
@@ -459,9 +469,9 @@ async function loadPlan() {
     if (!res.ok) throw new Error("Graph Fehler " + res.status)
     t.hint = (await res.json()).orderHint || ""
   }))
-  await fillWorkshopStarts(tasks)
+  const report = await fillWorkshopStarts(tasks)
   render(buckets, tasks)
-  status("Stand: " + new Date().toLocaleString("de-DE"))
+  status("Stand: " + new Date().toLocaleString("de-DE") + ". " + report)
 }
 
 async function start() {
