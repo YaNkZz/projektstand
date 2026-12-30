@@ -80,7 +80,7 @@ h3{margin:18px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercas
 section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 0 0 3px rgba(242,182,0,.18)}section.urgent{border-color:#d32f2f;box-shadow:0 0 0 3px rgba(211,47,47,.16)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.percent{font-size:14px;font-weight:700;padding:3px 11px;border-radius:999px;background:#e7f4ee;color:#1f6b4b;white-space:nowrap}
 .bar{height:6px;border-radius:99px;background:#edf0f5;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#2f8f68,#5cc299)}
-.meta{margin-top:8px;font-size:13px;color:#6b7589}li.late{color:#a32020}
+.meta{margin-top:8px;font-size:13px;color:#6b7589}li.late{color:#a32020}li{margin-bottom:10px}li .sub{font-size:13px;color:#6b7589}li.late .sub{color:#a32020}
 [hidden]{display:none!important}#view{display:block;margin:0 auto 16px;cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
 .note{display:block;margin-top:18px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}
 .note textarea{display:block;box-sizing:border-box;width:100%;min-height:80px;margin-top:6px;padding:9px 11px;border:1px solid #c9d0de;border-radius:8px;font:15px/1.5 inherit;font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:400;color:#172033;resize:vertical}
@@ -99,8 +99,10 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
 const line = t => {
-  const when = [t.due ? t.due.split("-").reverse().join(".") : "", span(t), t.place].filter(Boolean).join(", ")
-  return el("li", t.title + (when ? " (" + when + ")" : ""))
+  const item = el("li")
+  const rows = [t.due ? t.due.split("-").reverse().join(".") : "", span(t), t.place].filter(Boolean)
+  item.append(el("div", t.title), ...rows.map(v => { const row = el("div", v); row.className = "sub"; return row }))
+  return item
 }
 // Kalendertage bis zum Termin, negativ = vorbei
 const daysUntil = due => { const now = new Date(); return Math.round((Date.parse(due) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000) }
