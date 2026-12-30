@@ -104,7 +104,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .g-bar.done,.g-point.done{background:#5cc299}.g-bar.late,.g-point.late{background:#d32f2f}.g-week{position:absolute;top:0;bottom:-1px;border-left:1px solid #eef0f5;padding-left:3px;font-size:11px;color:#8a93a6;white-space:nowrap}
 .g-task{min-height:48px}.g-date{position:absolute;z-index:1;top:25px;transform:translateX(-50%);padding:0 3px;background:#fff;font-size:12px;color:#172033;white-space:nowrap}
 .g-legend{margin-top:12px;font-size:12px;color:#6b7589}
-</style><main><h1 id="name">Projektstand</h1><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Anzeigen</button></form><p id="stand"></p><button id="view" type="button" hidden>Gantt Ansicht</button><div id="grid"></div><div id="gantt" hidden></div></main>
+</style><main><h1 id="name">Projektstand</h1><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Login</button></form><p id="stand"></p><button id="view" type="button" hidden>Gantt Ansicht</button><div id="grid"></div><div id="gantt" hidden></div></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
