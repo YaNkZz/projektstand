@@ -56,6 +56,17 @@ function contactData() {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, "kontakt.json"), "utf8").replace(/^\uFEFF/, "")) } catch (e) { return null }
 }
 
+// "Angemeldet bleiben": statt des Passworts bekommt der Browser einen unterschriebenen Ausweis mit Ablaufdatum.
+// Er wird ungueltig nach 30 Tagen, mit neuem Passwort, neuem Link oder neuem CLIENT_SECRET.
+const DAYS = 30
+const sign = (until, planId, key, check) => crypto.createHmac("sha256", process.env.CLIENT_SECRET).update([until, planId, key, check].join("|")).digest("hex")
+const makeToken = (planId, key, check) => { const until = Date.now() + DAYS * 86400000; return until + "." + sign(until, planId, key, check) }
+function validToken(token, planId, key, check) {
+  const m = /^(\d{13})\.([a-f0-9]{64})$/.exec(token)
+  if (!m || !check || Number(m[1]) < Date.now()) return false
+  return crypto.timingSafeEqual(Buffer.from(m[2], "hex"), Buffer.from(sign(Number(m[1]), planId, key, check), "hex"))
+}
+
 // Nur der Kundenname, fuer das Feld "Benutzername". Braucht den richtigen geheimen Link, aber noch kein Passwort.
 async function customerName(planId, key) {
   const token = await appToken()
@@ -64,15 +75,17 @@ async function customerName(planId, key) {
   return { name: shownName(await read(token, "/planner/plans/" + planId)) }
 }
 
-async function customerData(planId, key, password) {
+async function customerData(planId, key, password, remember, ticket) {
   const token = await appToken()
   const details = await read(token, "/planner/plans/" + planId + "/details")
   // Der Schluessel des Kunden steht im Plan selbst (Bezeichnung 25)
   const labels = details.categoryDescriptions || {}
   if ((labels.category25 || "") !== key) return null
-  // Passwort pruefen (Pruefwert steht in Bezeichnung 24)
-  const check = crypto.pbkdf2Sync(password, key, 100000, 24, "sha256").toString("hex")
-  if ((labels.category24 || "") !== check) return null
+  // Passwort pruefen (Pruefwert steht in Bezeichnung 24), oder den Ausweis von "Angemeldet bleiben"
+  const stored = labels.category24 || ""
+  if (password === undefined) {
+    if (!validToken(ticket, planId, key, stored)) return null
+  } else if (stored !== crypto.pbkdf2Sync(password, key, 100000, 24, "sha256").toString("hex")) return null
   const [plan, buckets, tasks] = await Promise.all(["", "/buckets", "/tasks"].map(p => read(token, "/planner/plans/" + planId + p)))
   await Promise.all(tasks.filter(t => t.percentComplete < 100).map(async t => {
     try { t.hint = (await read(token, "/planner/tasks/" + t.id + "/bucketTaskBoardFormat")).orderHint || "" }
@@ -83,6 +96,7 @@ async function customerData(planId, key, password) {
     name: shownName(plan),
     logo: customerLogo(shownName(plan)),
     contact: contactData(),
+    token: password !== undefined && remember === true ? makeToken(planId, key, stored) : undefined,
     projects: buckets.map(b => {
       const own = tasks.filter(t => t.bucketId === b.id)
       const open = own.filter(t => t.percentComplete < 100).sort((x, y) => compare(x.hint, y.hint))
@@ -109,7 +123,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.percent{font-size:14px;font-weight:700;padding:3px 11px;border-radius:999px;background:#e7f4ee;color:#1f6b4b;white-space:nowrap}
 .bar{height:6px;border-radius:99px;background:#edf0f5;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#2f8f68,#5cc299)}
 .meta{margin-top:8px;font-size:13px;color:#6b7589}li.late{color:#a32020}li{margin-bottom:10px}li .sub{font-size:13px;color:#6b7589}li.late .sub{color:#a32020}
-[hidden]{display:none!important}.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:16px}#view,#reload,#contact{cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
+[hidden]{display:none!important}.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:16px}#view,#reload,#contact,#logout{cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
 .note{display:block;margin-top:18px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}
 .note textarea{display:block;box-sizing:border-box;width:100%;min-height:80px;margin-top:6px;padding:9px 11px;border:1px solid #c9d0de;border-radius:8px;font:15px/1.5 inherit;font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:400;color:#172033;resize:vertical}
 .note small{display:block;margin-top:4px;font-size:12px;letter-spacing:normal;text-transform:none;font-weight:400}
@@ -128,7 +142,8 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 #banner img{width:120px;height:120px;flex:none}#banner span{font:400 clamp(20px,5vw,64px)/1.3 "Playfair Display",Georgia,serif;color:#0d7d7d}
 @media(max-width:600px){#banner{gap:10px}#banner img{width:64px;height:64px}}
 #kontakt{max-width:460px;margin:0 auto}#kontakt dl{margin:14px 0 0}#kontakt dt{margin-top:14px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}#kontakt dd{margin:2px 0 0;white-space:pre-line;overflow-wrap:anywhere}#kontakt a{color:#0d7d7d}
-</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><main><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button><button id="contact" type="button" hidden>Kontakt</button></div><div id="grid"></div><div id="gantt" hidden></div><section id="kontakt" hidden></section></main>
+#form label.stay{display:flex;align-items:center;gap:8px}#form label.stay input{width:auto;margin:0}
+</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><main><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><label class="stay"><input id="stay" type="checkbox"> Angemeldet bleiben (30 Tage, nur auf eigenen Geräten)</label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button><button id="contact" type="button" hidden>Kontakt</button><button id="logout" type="button" hidden>Abmelden</button></div><div id="grid"></div><div id="gantt" hidden></div><section id="kontakt" hidden></section></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
@@ -248,15 +263,23 @@ function showView() {
 document.getElementById("view").onclick = () => { gantt = !gantt; showView() }
 document.getElementById("contact").onclick = () => { contact = !contact; showView() }
 let password = ""  // nur im Arbeitsspeicher, fuer "Aktualisieren"
+// Ausweis fuer "Angemeldet bleiben", je Kunde
+const ticket = "angemeldet." + location.hash.slice(1).split(".")[0]
+function saved() { try { return localStorage.getItem(ticket) || "" } catch (e) { return "" } }
+function forget() { try { localStorage.removeItem(ticket) } catch (e) {} }
 async function load() {
   const [p, k] = location.hash.slice(1).split(".")
-  const res = await fetch(location.pathname, { method: "POST", body: JSON.stringify({ p, k, pw: password }) })
-  if (!res.ok) throw new Error()
+  const stay = document.getElementById("stay")
+  const body = password ? { p, k, pw: password, remember: !!(stay && stay.checked) } : { p, k, token: saved() }
+  const res = await fetch(location.pathname, { method: "POST", body: JSON.stringify(body) })
+  if (!res.ok) throw Object.assign(new Error(), { status: res.status })
   const data = await res.json()
+  if (data.token) try { localStorage.setItem(ticket, data.token) } catch (e) {}
+  document.getElementById("logout").hidden = !saved()
   // Dem Browser die gelungene Anmeldung zeigen, damit er das Speichern anbietet
   const form = document.getElementById("form")
   if (form) {  // nur bei der ersten Anmeldung
-    if (window.PasswordCredential) {
+    if (password && window.PasswordCredential) {
       navigator.credentials.store(new PasswordCredential({ id: data.name, password })).catch(() => {})
     }
     history.replaceState(null, "", location.href)
@@ -303,6 +326,18 @@ fetch(location.pathname, { method: "POST", body: JSON.stringify({ p: plan, k: se
   .then(res => res.ok ? res.json() : null)
   .then(data => { const field = document.getElementById("user"); if (data && field) field.value = data.name })
   .catch(() => {})
+document.getElementById("logout").onclick = () => { forget(); location.reload() }
+// Schon angemeldet: ohne Passwort laden
+if (saved()) {
+  document.getElementById("form").hidden = true
+  document.getElementById("stand").textContent = "Lade ..."
+  load().catch(e => {
+    if (e.status === 404) forget()  // abgelaufen oder Passwort geaendert
+    const form = document.getElementById("form")
+    if (form) form.hidden = false
+    document.getElementById("stand").textContent = e.status === 404 ? "Bitte neu anmelden." : "Laden hat nicht geklappt. Bitte erneut anmelden oder später versuchen."
+  })
+}
 document.getElementById("form").onsubmit = e => {
   e.preventDefault()
   password = document.getElementById("pw").value
@@ -322,10 +357,11 @@ module.exports = async function (context, req) {
     return
   }
   try {
-    const { p, k, pw } = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {}
+    const { p, k, pw, remember, token } = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {}
     const valid = /^[\w-]{20,40}$/.test(p || "") && /^[a-f0-9]{48}$/.test(k || "")
-    const data = !valid ? null : pw === undefined ? await customerName(p, k)
-      : typeof pw === "string" && pw.length >= 10 ? await customerData(p, k, pw) : null
+    const data = !valid ? null : typeof token === "string" ? await customerData(p, k, undefined, false, token)
+      : pw === undefined ? await customerName(p, k)
+      : typeof pw === "string" && pw.length >= 10 ? await customerData(p, k, pw, remember) : null
     context.res = data
       ? { headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(data) }
       : { status: 404, headers, body: "" }
