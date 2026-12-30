@@ -146,6 +146,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 #spin{display:none;width:42px;height:42px;margin:80px auto;border:4px solid #d5e5e5;border-top-color:#0d7d7d;border-radius:50%;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .wait #spin{display:block}.wait #name,.wait #form,.wait #stand{display:none}
 #logout{display:block;margin:14px 16px 0 auto;padding:8px 20px;font-size:14px}
+#stand.busy::before{content:"";display:inline-block;width:28px;height:28px;vertical-align:middle;border:3px solid #d5e5e5;border-top-color:#0d7d7d;border-radius:50%;animation:spin .9s linear infinite}
 </style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><button id="logout" type="button" hidden>Abmelden</button><main><script>try { if (localStorage.getItem("angemeldet." + location.hash.slice(1).split(".")[0])) document.documentElement.classList.add("wait") } catch (e) {}</script><div id="spin" role="status" aria-label="Wird geladen"></div><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><label class="stay"><input id="stay" type="checkbox"> Angemeldet bleiben (30 Tage, nur auf eigenen Geräten)</label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button><button id="contact" type="button" hidden>Kontakt</button></div><div id="grid"></div><div id="gantt" hidden></div><section id="kontakt" hidden></section></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
@@ -265,6 +266,9 @@ function showView() {
 }
 document.getElementById("view").onclick = () => { gantt = !gantt; showView() }
 document.getElementById("contact").onclick = () => { contact = !contact; showView() }
+// Meldung unter dem Namen; waehrend geladen wird, steht dort ein drehender Kreis
+function say(text) { const line = document.getElementById("stand"); line.className = ""; line.removeAttribute("aria-label"); line.textContent = text }
+function busy() { const line = document.getElementById("stand"); line.textContent = ""; line.className = "busy"; line.setAttribute("aria-label", "Wird geladen") }
 let password = ""  // nur im Arbeitsspeicher, fuer "Aktualisieren"
 // Ausweis fuer "Angemeldet bleiben", je Kunde
 const ticket = "angemeldet." + location.hash.slice(1).split(".")[0]
@@ -321,7 +325,7 @@ async function load() {
   else contact = false
   document.getElementById("contact").hidden = !data.contact
   showView()
-  document.getElementById("stand").textContent = "Stand: " + new Date().toLocaleString("de-DE")
+  say("Stand: " + new Date().toLocaleString("de-DE"))
 }
 // Kundenname vorab als Benutzername eintragen
 const [plan, secret] = location.hash.slice(1).split(".")
@@ -336,18 +340,18 @@ if (saved()) {
   load().then(ready, e => {
     if (e.status === 404) forget()  // abgelaufen oder Passwort geaendert
     ready()
-    document.getElementById("stand").textContent = e.status === 404 ? "Bitte neu anmelden." : "Laden hat nicht geklappt. Bitte erneut anmelden oder später versuchen."
+    say(e.status === 404 ? "Bitte neu anmelden." : "Laden hat nicht geklappt. Bitte erneut anmelden oder später versuchen.")
   })
 } else ready()
 document.getElementById("form").onsubmit = e => {
   e.preventDefault()
   password = document.getElementById("pw").value
-  document.getElementById("stand").textContent = "Lade ..."
-  load().catch(() => document.getElementById("stand").textContent = "Passwort oder Link ist nicht gültig.")
+  busy()
+  load().catch(() => say("Passwort oder Link ist nicht gültig."))
 }
 document.getElementById("reload").onclick = () => {
-  document.getElementById("stand").textContent = "Lade ..."
-  load().catch(() => document.getElementById("stand").textContent = "Aktualisieren hat nicht geklappt. Bitte die Seite neu laden.")
+  busy()
+  load().catch(() => say("Aktualisieren hat nicht geklappt. Bitte die Seite neu laden."))
 }
 </script></html>`
 
