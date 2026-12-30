@@ -434,8 +434,10 @@ function showView() {
 $("view").onclick = () => { gantt = !gantt; showView() }
 
 // Kundenauswahl: ein Kunde entspricht einer Spalte im Planner. "" = alle
-let customer = "", lastData = null
+let customer = null, lastData = null  // null = noch nichts gewaehlt
 function fillCustomers() {
+  // Beim Start vorerst Kunde zeigen
+  if (customer === null) customer = (customerPlans.find(p => p.name === "Kunde") || {}).id || ""
   if (!customerPlans.some(p => p.id === customer)) customer = ""
   $("customer").replaceChildren(...[{ id: "", name: "Alle Kunden" }, ...customerPlans].map(p => {
     const option = el("option", p.name)
