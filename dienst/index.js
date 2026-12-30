@@ -226,8 +226,8 @@ function renderGantt(projects) {
 function renderContact(c) {
   const box = document.getElementById("kontakt"), list = el("dl")
   const link = (href, text) => { const a = el("a", text); a.href = href; return a }
-  const rows = [["Name", c.name], ["Rolle", c.rolle], ["Telefon", c.telefon && link("tel:" + c.telefon.replace(/[^+0-9]/g, ""), c.telefon)],
-    ["Erreichbar", c.erreichbar], ["E-Mail", c.email && link("mailto:" + c.email, c.email)]]
+  const rows = [["Name", c.name], ["Rolle", c.rolle], ["Erreichbar", c.erreichbar], ["Telefon", c.telefon && link("tel:" + c.telefon.replace(/[^+0-9]/g, ""), c.telefon)],
+    ["E-Mail", c.email && link("mailto:" + c.email, c.email)]]
   for (const [label, value] of rows) {
     if (!value) continue
     const dd = el("dd"); dd.append(value)
