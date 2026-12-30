@@ -122,7 +122,13 @@ function renderGantt(projects) {
   const first = new Date(Math.min(today, ...items.map(i => i.from)) * DAY)
   const last = new Date(Math.max(today, ...items.map(i => i.to)) * DAY)
   const min = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1) / DAY
-  const max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
+  let max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
+  // Rechts Platz fuer das Datum lassen: Achse notfalls um weitere Monate verlaengern
+  const lastEnd = Math.max(...items.map(i => i.to)) + 1
+  while ((lastEnd - min) / (max - min) > .68) {
+    const d = new Date(max * DAY)
+    max = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / DAY
+  }
   const pos = d => (d - min) / (max - min) * 100 + "%"
   const inner = div("g-inner")
   const mark = (track, cls, left) => { const n = div(cls); n.style.left = left; track.append(n); return n }
@@ -156,14 +162,13 @@ function renderGantt(projects) {
       const state = item.done ? " done" : t.due && dayOf(t.due) < today ? " late" : ""
       const node = mark(track, (item.point ? "g-point" : "g-bar") + state, pos(item.point ? item.from + 0.5 : item.from))
       if (!item.point) node.style.width = (item.to - item.from + 1) / (max - min) * 100 + "%"
-      // Datum sichtbar neben Raute bzw. Balken, am rechten Rand links davon
+      // Datum sichtbar neben Raute bzw. Balken, immer rechts davon
       const day = v => new Date(v).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
       const text = item.point ? day(t.due || t.start) : date(t.start) + " bis " + date(t.due)
       node.title = t.title + ": " + text
       const label = div("g-date", text)
-      const start = (item.from - min) / (max - min), end = (item.to + 1 - min) / (max - min)
-      if (end > .72) label.style.right = "calc(" + (1 - start) * 100 + "% + 10px)"
-      else label.style.left = "calc(" + (item.point ? (item.from + .5 - min) / (max - min) : end) * 100 + "% + 12px)"
+      const end = (item.to + 1 - min) / (max - min)
+      label.style.left = "calc(" + (item.point ? (item.from + .5 - min) / (max - min) : end) * 100 + "% + 12px)"
       track.append(label)
     }
   }

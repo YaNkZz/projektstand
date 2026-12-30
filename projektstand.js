@@ -367,7 +367,13 @@ function renderGantt(buckets, tasks) {
   const first = new Date(Math.min(today, ...items.map(i => i.from)) * DAY)
   const last = new Date(Math.max(today, ...items.map(i => i.to)) * DAY)
   const min = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1) / DAY
-  const max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
+  let max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
+  // Rechts Platz fuer das Datum lassen: Achse notfalls um weitere Monate verlaengern
+  const lastEnd = Math.max(...items.map(i => i.to)) + 1
+  while ((lastEnd - min) / (max - min) > .68) {
+    const d = new Date(max * DAY)
+    max = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / DAY
+  }
   const pos = d => (d - min) / (max - min) * 100 + "%"
 
   const inner = el("div", "", "g-inner")
@@ -434,13 +440,12 @@ function renderGantt(buckets, tasks) {
       node.title = t.title + ": " + (item.point
         ? date(t.dueDateTime || t.startDateTime)
         : date(t.startDateTime) + " bis " + date(t.dueDateTime))
-      // Datum sichtbar daneben, beim Workshop der Veranstaltungstag, am rechten Rand links davon
+      // Datum sichtbar daneben, beim Workshop der Veranstaltungstag, immer rechts davon
       const text = item.point || (isWorkshop(t) && t.dueDateTime) ? day(t.dueDateTime || t.startDateTime)
         : date(t.startDateTime) + " bis " + date(t.dueDateTime)
       const tag = el("div", text, "g-date")
-      const start = (item.from - min) / (max - min), end = (item.to + 1 - min) / (max - min)
-      if (end > .72) tag.style.right = "calc(" + (1 - start) * 100 + "% + 10px)"
-      else tag.style.left = "calc(" + (item.point ? (item.from + .5 - min) / (max - min) : end) * 100 + "% + 12px)"
+      const end = (item.to + 1 - min) / (max - min)
+      tag.style.left = "calc(" + (item.point ? (item.from + .5 - min) / (max - min) : end) * 100 + "% + 12px)"
       track.append(tag)
     }
   }
