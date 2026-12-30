@@ -216,7 +216,8 @@ function openDialog(heading, fields, save) {
     try {
       await save(changed, Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])))
       dialog.close()
-      await loadPlan()
+      // Ladefehler nicht im Fenster melden, sonst wird womoeglich doppelt gespeichert
+      await loadPlan().catch(e => status(e.message))
     } catch (e) {
       error.textContent = e.message
       ok.disabled = false
@@ -260,6 +261,61 @@ async function editTask(id) {
     status(e.message)
   }
 }
+
+// Neu angelegte Aufgaben sind nicht immer sofort abrufbar, daher mehrere Versuche
+async function getNew(path) {
+  for (let i = 0; ; i++) {
+    try { return await getOne(path) } catch (e) {
+      if (i >= 4) throw e
+      await new Promise(done => setTimeout(done, 800))
+    }
+  }
+}
+
+// Neuen Unterpunkt bei einem Kunden anlegen, er kommt ans Ende der Liste
+function newTask(bucket, lastHint) {
+  const inputs = openDialog("Neuer Punkt: " + bucket.name, [
+    { key: "title", name: "Titel", type: "text", value: "" },
+    { key: "start", name: "Starttermin", type: "date", value: "" },
+    { key: "due", name: "Endtermin", type: "date", value: "" },
+    { key: "note", name: "Notiz", type: "textarea", value: "" }
+  ], async (changed, all) => {
+    if (!all.title.trim()) throw new Error("Bitte einen Titel eingeben.")
+    if (all.start && all.due && all.start > all.due) throw new Error("Der Starttermin liegt nach dem Endtermin.")
+    const body = { planId, bucketId: bucket.id, title: all.title.trim() }
+    if (all.start) body.startDateTime = toIso(all.start)
+    if (all.due) body.dueDateTime = toIso(all.due)
+    const token = await getToken()
+    const res = await fetch("https://graph.microsoft.com/v1.0/planner/tasks", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    })
+    if (res.status === 403) throw new Error("Keine Schreibberechtigung für diesen Plan.")
+    if (!res.ok) throw new Error("Graph Fehler " + res.status)
+    const path = "/planner/tasks/" + (await res.json()).id
+    // Ab hier existiert die Aufgabe: Fehler nur melden, nicht erneut anlegen lassen
+    const problems = []
+    if (all.note) {
+      try {
+        const details = await getNew(path + "/details")
+        await patch(path + "/details", details["@odata.etag"], { description: all.note })
+      } catch (e) { problems.push("Notiz nicht gespeichert (" + e.message + ")") }
+    }
+    if (lastHint) {
+      try {
+        const format = await getNew(path + "/bucketTaskBoardFormat")
+        await patch(path + "/bucketTaskBoardFormat", format["@odata.etag"], { orderHint: lastHint + " !" })
+      } catch (e) { problems.push("Reihenfolge nicht gesetzt (" + e.message + ")") }
+    }
+    notice = problems.join(", ")
+  })
+  inputs.due.onchange = inputs.title.onchange = () => {
+    if (/workshop/i.test(inputs.title.value) && inputs.due.value) inputs.start.value = weekBefore(inputs.due.value)
+  }
+}
+
+let notice = ""
 
 function editBucket(bucket) {
   openDialog("Projekt umbenennen", [{ key: "name", name: "Name", type: "text", value: bucket.name }], async changed => {
@@ -450,6 +506,10 @@ function render(buckets, tasks) {
       const days = daysUntil(workshop.dueDateTime)
       if (days <= 7) card.classList.add(days <= 3 ? "urgent" : "soon")
     }
+    const add = el("button", "Neuer Punkt", "edit")
+    add.type = "button"
+    add.onclick = () => newTask(bucket, open.length ? open[open.length - 1].hint : "")
+    card.append(add)
     $("grid").append(card)
   }
 }
@@ -466,12 +526,14 @@ async function loadPlan() {
   await Promise.all(tasks.filter(t => t.percentComplete < 100).map(async t => {
     const res = await fetch("https://graph.microsoft.com/v1.0/planner/tasks/" + t.id + "/bucketTaskBoardFormat",
       { headers: { Authorization: "Bearer " + token } })
+    if (res.status === 404) { t.hint = ""; return }  // ganz neue Aufgabe
     if (!res.ok) throw new Error("Graph Fehler " + res.status)
     t.hint = (await res.json()).orderHint || ""
   }))
   const report = await fillWorkshopStarts(tasks)
   render(buckets, tasks)
-  status("Stand: " + new Date().toLocaleString("de-DE") + ". " + report)
+  status("Stand: " + new Date().toLocaleString("de-DE") + ". " + report + (notice ? ". " + notice : ""))
+  notice = ""
 }
 
 async function start() {
