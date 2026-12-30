@@ -461,7 +461,21 @@ async function share() {
     key = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, "0")).join("")
     await patch(path, details["@odata.etag"], { categoryDescriptions: { category25: key } })
   }
-  window.prompt("Link für " + customerPlans.find(p => p.id === customer).name + " (kopieren):", SHARE_URL + "#" + customer + "." + key)
+  // Passwort: nur als Pruefwert gespeichert (Bezeichnung 24)
+  const stored = (details.categoryDescriptions || {}).category24
+  const name = customerPlans.find(p => p.id === customer).name
+  const password = window.prompt("Passwort für " + name + (stored ? " (leer lassen, um das bisherige zu behalten):" : " (mindestens 10 Zeichen):"), "")
+  if (password === null) return
+  if (password || !stored) {
+    if (password.length < 10) throw new Error("Das Passwort braucht mindestens 10 Zeichen.")
+    const text = new TextEncoder()
+    const base = await crypto.subtle.importKey("raw", text.encode(password), "PBKDF2", false, ["deriveBits"])
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: text.encode(key), iterations: 100000 }, base, 192)
+    const check = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("")
+    const fresh = await getOne(path)
+    await patch(path, fresh["@odata.etag"], { categoryDescriptions: { category24: check } })
+  }
+  window.prompt("Link für " + name + " (kopieren, Passwort getrennt mitteilen):", SHARE_URL + "#" + customer + "." + key)
 }
 $("share").onclick = () => share().catch(e => status(e.message))
 
