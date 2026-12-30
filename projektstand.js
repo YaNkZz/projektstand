@@ -40,9 +40,13 @@ const SCOPES = ["Tasks.ReadWrite"]
 const $ = id => document.getElementById("ps-" + id)
 const status = text => { $("status").textContent = text }
 let app = null
-let planId = null
-// Name des festen Plans (erkennt auch Projekt/Project und Managment)
-const PLAN_NAME = /proje[kc]t[^a-z]*manage?ment/i
+// Kanal = Kunde: jeder Plan im Team ist ein Kunde und heisst wie sein Kanal
+const TEAM = "48f15606-853d-473c-867d-0a0d04674988"
+let customerPlans = []  // [{id, name}]
+// Keine Kunden: Plaene aus "Allgemein"
+const IGNORE = /^(allgemein|general|info e?-?mail|task board|board)$/i
+// Der bisherige Sammelplan gehoert vorerst zu Kunde
+const customerName = title => /proje[kc]t[^a-z]*manage?ment/i.test(title) ? "Kunde" : title.trim()
 
 async function getApp() {
   if (app) return app
@@ -280,7 +284,7 @@ function newTask(bucket, lastHint) {
   ], async (changed, all) => {
     if (!all.title.trim()) throw new Error("Bitte einen Titel eingeben.")
     if (all.start && all.due && all.start > all.due) throw new Error("Der Starttermin liegt nach dem Endtermin.")
-    const body = { planId, bucketId: bucket.id, title: all.title.trim() }
+    const body = { planId: bucket.planId, bucketId: bucket.id, title: all.title.trim() }
     if (all.start) body.startDateTime = toIso(all.start)
     if (all.due) body.dueDateTime = toIso(all.due)
     const token = await getToken()
@@ -431,12 +435,11 @@ $("view").onclick = () => { gantt = !gantt; showView() }
 
 // Kundenauswahl: ein Kunde entspricht einer Spalte im Planner. "" = alle
 let customer = "", lastData = null
-function fillCustomers(buckets) {
-  if (!buckets.some(b => b.id === customer)) customer = ""
-  const names = [...buckets].sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }))
-  $("customer").replaceChildren(...[{ id: "", name: "Alle Kunden" }, ...names].map(b => {
-    const option = el("option", b.name)
-    option.value = b.id
+function fillCustomers() {
+  if (!customerPlans.some(p => p.id === customer)) customer = ""
+  $("customer").replaceChildren(...[{ id: "", name: "Alle Kunden" }, ...customerPlans].map(p => {
+    const option = el("option", p.name)
+    option.value = p.id
     return option
   }))
   $("customer").value = customer
@@ -446,10 +449,10 @@ $("customer").onchange = () => { customer = $("customer").value; render(...lastD
 
 function render(allBuckets, allTasks) {
   lastData = [allBuckets, allTasks]
-  fillCustomers(allBuckets)
-  const buckets = customer ? allBuckets.filter(b => b.id === customer) : allBuckets
-  const tasks = customer ? allTasks.filter(t => t.bucketId === customer) : allTasks
-  $("grid").className = customer ? "single" : ""
+  fillCustomers()
+  const buckets = customer ? allBuckets.filter(b => b.planId === customer) : allBuckets
+  const tasks = customer ? allTasks.filter(t => t.planId === customer) : allTasks
+  $("grid").className = buckets.length === 1 ? "single" : ""
   $("grid").replaceChildren()
   // Am weitesten fortgeschrittene Projekte zuerst, bei Gleichstand mehr erledigte Aufgaben
   const score = bucket => {
@@ -485,6 +488,9 @@ function render(allBuckets, allTasks) {
     const heading = el("h2", bucket.name)
     heading.append(editButton(() => editBucket(bucket)))
     top.append(heading, el("span", progress + " %", "percent"))
+    // Kunde ueber dem Projektnamen, wenn er nicht schon darin steht
+    const owner = (customerPlans.find(p => p.id === bucket.planId) || {}).name || ""
+    if (owner && !bucket.name.toLowerCase().includes(owner.toLowerCase())) card.append(el("div", owner, "meta"))
     card.append(top, bar, el("div", done.length + " von " + own.length + " Aufgaben erledigt", "meta"))
 
     card.append(el("div", "Erledigt", "label"))
@@ -533,12 +539,13 @@ function render(allBuckets, allTasks) {
 }
 
 async function loadPlan() {
-  const id = planId
   status("Lade Daten ...")
-  const [buckets, tasks] = await Promise.all([
-    graph("/planner/plans/" + id + "/buckets"),
-    graph("/planner/plans/" + id + "/tasks")
-  ])
+  const parts = await Promise.all(customerPlans.map(p => Promise.all([
+    graph("/planner/plans/" + p.id + "/buckets"),
+    graph("/planner/plans/" + p.id + "/tasks")
+  ])))
+  const buckets = parts.flatMap(p => p[0])
+  const tasks = parts.flatMap(p => p[1])
   // Die Reihenfolge in der Board Ansicht steht in einem eigenen Datensatz je Aufgabe
   const token = await getToken()
   await Promise.all(tasks.filter(t => t.percentComplete < 100).map(async t => {
@@ -554,26 +561,28 @@ async function loadPlan() {
   notice = ""
 }
 
+async function findPlans() {
+  const found = new Map(), errors = []
+  for (const path of ["/groups/" + TEAM + "/planner/plans", "/me/planner/plans"]) {
+    try {
+      for (const p of await graph(path)) {
+        if ((p.container && p.container.containerId || p.owner) === TEAM) found.set(p.id, p)
+      }
+    } catch (e) { errors.push(e.message) }
+  }
+  customerPlans = [...found.values()].filter(p => !IGNORE.test(p.title.trim()))
+    .map(p => ({ id: p.id, name: customerName(p.title) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }))
+  if (!customerPlans.length) throw new Error("Keine Kundenpläne gefunden." + (errors.length ? " " + errors.join(" | ") : ""))
+}
+
 async function start() {
   await getApp()
   if (!app.getAllAccounts().length) {
     await app.loginRedirect({ scopes: SCOPES })  // Anmeldung im selben Fenster, funktioniert auch am Handy
     return
   }
-  const GROUPS = ["48f15606-853d-473c-867d-0a0d04674988", "2e2fc36c-abfa-43ec-9982-30a22b4a4586"]
-  let plans = [], fehler = []
-  try { plans = await graph("/me/planner/plans") } catch (e) { fehler.push(e.message) }
-  let plan = plans.find(p => PLAN_NAME.test(p.title))
-  for (const g of GROUPS) {
-    if (plan) break
-    try {
-      const gp = await graph("/groups/" + g + "/planner/plans")
-      plans = plans.concat(gp)
-      plan = gp.find(p => PLAN_NAME.test(p.title))
-    } catch (e) { fehler.push(e.message) }
-  }
-  if (!plan) return status("Plan nicht gefunden. Vorhandene Pläne: " + (plans.map(p => p.title).join(", ") || "keine") + (fehler.length ? ". Fehler: " + fehler.join(" | ") : ""))
-  planId = plan.id
+  await findPlans()
   $("reload").hidden = false
   $("login").hidden = true
   await loadPlan()
@@ -583,7 +592,7 @@ const run = fn => () => fn().catch(e => status(e.message))
 $("login").onclick = run(start)
 // Schon angemeldet (z. B. nach der Rueckkehr von Microsoft): sofort laden
 run(async () => { await getApp(); if (app.getAllAccounts().length) await start() })().finally(() => window.psReady())
-$("reload").onclick = run(loadPlan)
+$("reload").onclick = run(async () => { await findPlans(); await loadPlan() })
 
 // Beim Laden oben bleiben und nicht automatisch nach unten springen
 if ("scrollRestoration" in history) history.scrollRestoration = "manual"
