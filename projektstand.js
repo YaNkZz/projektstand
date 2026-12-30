@@ -1,0 +1,484 @@
+// Projektstand Dashboard. Diese Datei liegt bei GitHub Pages.
+;(() => {
+const root = document.getElementById("ps-root")
+root.innerHTML = "<div id=\"ps\">\n<style>\n  /* Grundflaeche, breiter als die Textspalte und per Skript zentriert */\n  #ps { box-sizing: border-box; position: relative; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important;\n    padding: 48px clamp(16px, 3vw, 40px); border-radius: 24px; background: #f4f6f9; color: #172033;\n    font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; }\n  #ps *, #ps *::before { box-sizing: border-box; }\n  /* Seitentitel von WordPress ausblenden */\n  .wp-block-post-title, .entry-title, .page-title { display: none !important; }\n  #ps header { display: flex; flex-direction: column; align-items: center; gap: 28px; }\n  #ps h1 { margin: 0; padding: 0; font-family: inherit; font-size: clamp(1.8rem, 3.5vw, 2.4rem); font-weight: 750; line-height: 1.2; letter-spacing: -.02em; color: #14213d; text-align: center; }\n  #ps header button { font-family: inherit; font-size: .95rem; font-weight: 600; line-height: 1; padding: 13px 30px; border: 0; border-radius: 999px; background: #14213d; color: #fff;\n    cursor: pointer; box-shadow: 0 6px 16px rgba(20,33,61,.22); }\n  #ps header button:hover { background: #22345e; }\n  #ps button:focus-visible { outline: 3px solid #5b8def; outline-offset: 2px; }\n  #ps #ps-status { margin: 16px 0 28px; min-height: 1.5em; text-align: center; font-size: .82rem; color: #6b7589; }\n  #ps #ps-grid { display: grid; gap: 22px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }\n  #ps .card { background: #fff; border: 2px solid #e6e9f0; border-radius: 18px; padding: 24px; box-shadow: 0 1px 2px rgba(20,33,61,.04), 0 10px 30px rgba(20,33,61,.06); }\n  #ps .card.soon { border-color: #f2b600; box-shadow: 0 0 0 3px rgba(242,182,0,.18), 0 10px 30px rgba(20,33,61,.06); }\n  #ps .card.urgent { border-color: #d32f2f; box-shadow: 0 0 0 3px rgba(211,47,47,.16), 0 10px 30px rgba(20,33,61,.06); }\n  #ps .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }\n  #ps .card h2 { margin: 0; padding: 0; font-family: inherit; font-size: 1.2rem; font-weight: 700; line-height: 1.3; color: #14213d; }\n  #ps .percent { font-size: .85rem; font-weight: 700; padding: 3px 11px; border-radius: 999px; background: #e7f4ee; color: #1f6b4b; white-space: nowrap; }\n  #ps .bar { height: 6px; border-radius: 99px; background: #edf0f5; overflow: hidden; }\n  #ps .bar div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #2f8f68, #5cc299); }\n  #ps .meta { margin-top: 8px; font-size: .8rem; color: #6b7589; }\n  #ps .label { margin: 20px 0 8px; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8a93a6; }\n  #ps .muted { font-size: .92rem; color: #8a93a6; }\n  #ps ul.done { list-style: none; margin: 0; padding: 0; }\n  #ps ul.done li { position: relative; margin: 0 0 6px; padding-left: 28px; font-size: .92rem; color: #4a5468; }\n  #ps ul.done li::before { content: \"\\2713\"; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%;\n    background: #e7f4ee; color: #1f6b4b; font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center; }\n  #ps .step { background: #f4f6fb; border-radius: 12px; padding: 12px 14px; font-weight: 600; font-size: .95rem; }\n  #ps .step.late { background: #fdeeee; color: #a32020; }\n  #ps .details { margin-top: 6px; padding: 2px 0; border: 0; background: none; box-shadow: none; cursor: pointer; font-family: inherit; font-size: .78rem; font-weight: 600; color: #3b66c4; }\n  #ps .note { margin-top: 6px; padding: 10px 12px; border-left: 3px solid #c5d2ee; background: #fff; border-radius: 0 8px 8px 0; font-size: .85rem; font-weight: 400; color: #4a5468; white-space: pre-line; }\n  #ps, #ps * { transition: none !important; animation: none !important; }\n  /* Platz fuer den Scrollbalken freihalten, damit sich nichts seitlich verschiebt */\n  html { scrollbar-gutter: stable; }\n  /* erst anzeigen, wenn der Kasten an seinem Platz steht */\n  #ps { visibility: hidden; }\n  /* Bearbeiten */\n  #ps .edit { margin-left: 8px; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; font-family: inherit; font-size: .78rem; font-weight: 600; color: #3b66c4; }\n  #ps .g-row[role=button] { cursor: pointer; }\n  #ps .g-row[role=button]:hover .g-name { color: #3b66c4; text-decoration: underline; }\n  #ps dialog { width: min(480px, 92vw); border: 0; border-radius: 18px; padding: 24px; color: #172033; box-shadow: 0 20px 60px rgba(20,33,61,.35); }\n  #ps dialog::backdrop { background: rgba(20,33,61,.45); }\n  #ps dialog h2 { margin: 0 0 16px; font-size: 1.2rem; color: #14213d; }\n  #ps dialog label { display: block; margin-bottom: 12px; font-size: .8rem; font-weight: 700; color: #6b7589; }\n  #ps dialog input, #ps dialog textarea, #ps dialog select { display: block; width: 100%; margin-top: 4px; padding: 9px 11px; border: 1px solid #c9d0de; border-radius: 8px; font: inherit; font-size: .95rem; font-weight: 400; color: #172033; background: #fff; }\n  #ps dialog .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }\n  #ps dialog .actions button { padding: 10px 20px; border: 1px solid #14213d; border-radius: 999px; background: #fff; color: #14213d; font: inherit; font-weight: 600; cursor: pointer; }\n  #ps dialog .actions button[type=submit] { background: #14213d; color: #fff; }\n  #ps dialog .error { min-height: 1.3em; font-size: .85rem; color: #a32020; }\n  /* Gantt Ansicht */\n  #ps .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }\n  #ps #ps-gantt { background: #fff; border: 2px solid #e6e9f0; border-radius: 18px; padding: 18px; overflow-x: auto; }\n  #ps .g-inner { min-width: 760px; }\n  #ps .g-row { display: grid; grid-template-columns: 220px 1fr; align-items: stretch; min-height: 30px; }\n  #ps .g-name { position: sticky; left: 0; z-index: 2; background: #fff; padding: 5px 12px 5px 0; font-size: .85rem; color: #4a5468; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n  #ps .g-group .g-name { padding-top: 14px; font-weight: 700; font-size: .95rem; color: #14213d; }\n  #ps .g-track { position: relative; border-bottom: 1px solid #f0f2f6; }\n  #ps .g-month { position: absolute; top: 0; bottom: 0; border-left: 1px solid #e6e9f0; padding-left: 6px; font-size: .75rem; color: #8a93a6; white-space: nowrap; }\n  #ps .g-today { position: absolute; top: 0; bottom: -1px; width: 2px; background: #d32f2f; }\n  #ps .g-bar { position: absolute; top: 9px; height: 12px; min-width: 6px; border-radius: 99px; background: #3b66c4; }\n  #ps .g-point { position: absolute; top: 9px; width: 12px; height: 12px; margin-left: -6px; background: #3b66c4; transform: rotate(45deg); }\n  #ps .g-bar.done, #ps .g-point.done { background: #5cc299; }\n  #ps .g-bar.late, #ps .g-point.late { background: #d32f2f; }\n  #ps .g-legend { margin-top: 12px; font-size: .78rem; color: #6b7589; }\n  #ps [hidden] { display: none !important; }\n</style>\n<header>\n  <h1>Projektstand</h1>\n  <div class=\"buttons\">\n    <button id=\"ps-login\">Anmelden</button>\n    <button id=\"ps-view\" hidden=\"\">Gantt Ansicht</button>\n    <button id=\"ps-reload\" hidden=\"\">Aktualisieren</button>\n  </div>\n</header>\n<p id=\"ps-status\"></p>\n<div id=\"ps-grid\"></div>\n<div id=\"ps-gantt\" hidden=\"\"></div>\n<dialog id=\"ps-dialog\"></dialog>\n</div>\n"
+;(() => {
+// Breite an das Fenster anpassen und mittig setzen, unabhaengig von der WordPress Vorlage
+function fit() {
+  const box = document.getElementById("ps")
+  const view = document.documentElement.clientWidth
+  const width = Math.min(1200, view - 2 * Math.max(16, view * 0.08))  // Rand links und rechts
+  box.style.setProperty("width", width + "px", "important")
+  box.style.left = "0px"
+  box.style.left = (view - width) / 2 - box.getBoundingClientRect().left + "px"
+}
+fit()
+addEventListener("resize", fit)
+
+// Nach dem Laden der Seite (und ihrer Einblendeffekte) neu ausrichten, dann erst zeigen
+function show() {
+  fit()
+  document.getElementById("ps").style.visibility = "visible"
+}
+if (document.readyState === "complete") setTimeout(show, 100)
+else addEventListener("load", () => setTimeout(show, 500))
+setTimeout(show, 4000)  // Notfall, falls die Seite nie fertig laedt
+})()
+
+const main = () => {
+;(() => {
+// HIER EINTRAGEN (aus der App Registrierung in Microsoft Entra)
+const CLIENT_ID = "dd297fa6-b245-4d31-8bad-f3c2ebfdc52d"
+const TENANT_ID = "54a11d25-3f17-4e95-973a-f7f8c978d531"
+const SCOPES = ["Tasks.ReadWrite"]
+
+const $ = id => document.getElementById("ps-" + id)
+const status = text => { $("status").textContent = text }
+let app = null
+let planId = null
+// Name des festen Plans (erkennt auch Projekt/Project und Managment)
+const PLAN_NAME = /proje[kc]t[^a-z]*manage?ment/i
+
+async function getApp() {
+  if (app) return app
+  if (CLIENT_ID.startsWith("IHRE")) throw new Error("Bitte zuerst CLIENT_ID und TENANT_ID eintragen.")
+  if (!window.msal) throw new Error("Die Anmeldebibliothek konnte nicht geladen werden.")
+  const instance = new msal.PublicClientApplication({
+    auth: {
+      clientId: CLIENT_ID,
+      authority: "https://login.microsoftonline.com/" + TENANT_ID,
+      redirectUri: location.origin + location.pathname
+    },
+    cache: { cacheLocation: "localStorage" }
+  })
+  await instance.initialize()
+  await instance.handleRedirectPromise()  // Rueckkehr von der Microsoft Anmeldeseite
+  app = instance
+  return app
+}
+
+async function getToken() {
+  const account = app.getAllAccounts()[0]
+  try {
+    return (await app.acquireTokenSilent({ scopes: SCOPES, account })).accessToken
+  } catch (e) {
+    await app.acquireTokenRedirect({ scopes: SCOPES })
+    return new Promise(() => {})  // Seite wechselt zur Anmeldung
+  }
+}
+
+// Liest alle Seiten einer Graph Liste
+async function graph(path) {
+  const token = await getToken()
+  let url = "https://graph.microsoft.com/v1.0" + path
+  const items = []
+  while (url) {
+    const res = await fetch(url, { headers: { Authorization: "Bearer " + token } })
+    if (!res.ok) throw new Error("Graph Fehler " + res.status)
+    const data = await res.json()
+    items.push(...data.value)
+    url = data["@odata.nextLink"]
+  }
+  return items
+}
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag)
+  if (text) node.textContent = text
+  if (cls) node.className = cls
+  return node
+}
+
+const date = iso => new Date(iso).toLocaleDateString("de-DE")
+
+// Knopf "Details" unter einer Aufgabe, die Notiz wird erst beim ersten Klick geladen
+function addNote(node, task) {
+  if (!task.hasDescription) return
+  const button = el("button", "Details", "details")
+  const note = el("div", "", "note")
+  note.hidden = true
+  let loaded = false
+  button.onclick = async () => {
+    note.hidden = !note.hidden
+    button.textContent = note.hidden ? "Details" : "Details ausblenden"
+    if (note.hidden || loaded) return
+    note.textContent = "Lade ..."
+    try {
+      const token = await getToken()
+      const res = await fetch("https://graph.microsoft.com/v1.0/planner/tasks/" + task.id + "/details",
+        { headers: { Authorization: "Bearer " + token } })
+      if (!res.ok) throw new Error("Graph Fehler " + res.status)
+      note.textContent = ((await res.json()).description || "").trim()
+      loaded = true
+    } catch (e) {
+      note.textContent = "Notiz nicht ladbar: " + e.message
+    }
+  }
+  node.append(el("br"), button, note)
+}
+
+// Aenderung an Planner senden. etag schuetzt davor, fremde Aenderungen zu ueberschreiben
+async function patch(path, etag, body) {
+  const token = await getToken()
+  const res = await fetch("https://graph.microsoft.com/v1.0" + path, {
+    method: "PATCH",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", "If-Match": etag },
+    body: JSON.stringify(body)
+  })
+  if (res.status === 409 || res.status === 412) throw new Error("Inzwischen wurde etwas geändert. Bitte Fenster schliessen, aktualisieren und erneut versuchen.")
+  if (res.status === 403) throw new Error("Keine Schreibberechtigung für diesen Plan.")
+  if (!res.ok) throw new Error("Graph Fehler " + res.status)
+}
+
+async function getOne(path) {
+  const token = await getToken()
+  const res = await fetch("https://graph.microsoft.com/v1.0" + path, { headers: { Authorization: "Bearer " + token } })
+  if (!res.ok) throw new Error("Graph Fehler " + res.status)
+  return res.json()
+}
+
+// Wert fuer ein Datumsfeld (Ortszeit) und zurueck ins Planner Format
+const toInput = iso => {
+  if (!iso) return ""
+  const d = new Date(iso)
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")
+}
+const toIso = day => day ? day + "T10:00:00Z" : null
+
+// Eingabefenster: fields = [{key, name, type, value, options}]
+function openDialog(heading, fields, save) {
+  const dialog = $("dialog")
+  const form = el("form")
+  const inputs = {}
+  form.append(el("h2", heading))
+  for (const f of fields) {
+    const input = el(f.type === "textarea" || f.type === "select" ? f.type : "input")
+    if (input.tagName === "INPUT") input.type = f.type
+    if (f.type === "textarea") input.rows = 4
+    for (const [value, text] of f.options || []) {
+      const option = el("option", text)
+      option.value = value
+      input.append(option)
+    }
+    input.value = f.value
+    inputs[f.key] = input
+    const label = el("label", f.name)
+    label.append(input)
+    form.append(label)
+  }
+  const error = el("div", "", "error")
+  const actions = el("div", "", "actions")
+  const cancel = el("button", "Abbrechen")
+  cancel.type = "button"
+  cancel.onclick = () => dialog.close()
+  const ok = el("button", "Speichern")
+  ok.type = "submit"
+  actions.append(cancel, ok)
+  form.append(error, actions)
+  form.onsubmit = async event => {
+    event.preventDefault()
+    ok.disabled = true
+    error.textContent = ""
+    // nur geaenderte Felder weitergeben
+    const changed = {}
+    for (const f of fields) {
+      const value = inputs[f.key].value
+      if (value !== inputs[f.key].defaultStart) changed[f.key] = value
+    }
+    try {
+      await save(changed, Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])))
+      dialog.close()
+      await loadPlan()
+    } catch (e) {
+      error.textContent = e.message
+      ok.disabled = false
+    }
+  }
+  for (const input of Object.values(inputs)) input.defaultStart = input.value
+  dialog.replaceChildren(form)
+  dialog.showModal()
+}
+
+async function editTask(id) {
+  try {
+    // frisch laden, damit das Fenster den aktuellen Stand zeigt
+    const [task, details] = await Promise.all([getOne("/planner/tasks/" + id), getOne("/planner/tasks/" + id + "/details")])
+    const percent = String(task.percentComplete)
+    const states = [["0", "Offen"], ["50", "In Arbeit"], ["100", "Erledigt"]]
+    if (!states.some(s => s[0] === percent)) states.push([percent, percent + " %"])
+    openDialog("Aufgabe bearbeiten", [
+      { key: "title", name: "Titel", type: "text", value: task.title },
+      { key: "start", name: "Starttermin", type: "date", value: toInput(task.startDateTime) },
+      { key: "due", name: "Endtermin", type: "date", value: toInput(task.dueDateTime) },
+      { key: "percent", name: "Status", type: "select", value: percent, options: states },
+      { key: "note", name: "Notiz", type: "textarea", value: details.description || "" }
+    ], async (changed, all) => {
+      if (!all.title.trim()) throw new Error("Bitte einen Titel eingeben.")
+      if (all.start && all.due && all.start > all.due) throw new Error("Der Starttermin liegt nach dem Endtermin.")
+      const body = {}
+      if ("title" in changed) body.title = changed.title.trim()
+      if ("start" in changed) body.startDateTime = toIso(changed.start)
+      if ("due" in changed) body.dueDateTime = toIso(changed.due)
+      if ("percent" in changed) body.percentComplete = Number(changed.percent)
+      if (Object.keys(body).length) await patch("/planner/tasks/" + id, task["@odata.etag"], body)
+      if ("note" in changed) await patch("/planner/tasks/" + id + "/details", details["@odata.etag"], { description: changed.note })
+    })
+  } catch (e) {
+    status(e.message)
+  }
+}
+
+function editBucket(bucket) {
+  openDialog("Projekt umbenennen", [{ key: "name", name: "Name", type: "text", value: bucket.name }], async changed => {
+    if (!("name" in changed)) return
+    if (!changed.name.trim()) throw new Error("Bitte einen Namen eingeben.")
+    await patch("/planner/buckets/" + bucket.id, bucket["@odata.etag"], { name: changed.name.trim() })
+  })
+}
+
+function editButton(action) {
+  const button = el("button", "Bearbeiten", "edit")
+  button.type = "button"
+  button.onclick = action
+  return button
+}
+
+// Titel mit Datum (Faelligkeitsdatum in Planner = Tag des Workshops)
+const isWorkshop = t => /workshop/i.test(t.title)
+const label = t => t.title + (t.dueDateTime ? " (" + date(t.dueDateTime) + ")" : "")
+
+// Kalendertage von heute bis zum Termin, negativ = vorbei
+function daysUntil(iso) {
+  const day = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  return Math.round((day(new Date(iso)) - day(new Date())) / 86400000)
+}
+
+// Zeitstrahl: ein Block je Projekt, eine Zeile je Aufgabe mit Datum
+function renderGantt(buckets, tasks) {
+  const box = $("gantt")
+  box.replaceChildren()
+  const DAY = 86400000
+  const dayOf = v => { const d = new Date(v); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY }
+  const today = dayOf(new Date())
+  // Nur ein Datum vorhanden: Raute, Start und Faelligkeit: Balken
+  const items = tasks.filter(t => t.startDateTime || t.dueDateTime).map(t => {
+    const from = dayOf(t.startDateTime || t.dueDateTime)
+    const to = dayOf(t.dueDateTime || t.startDateTime)
+    return { task: t, from: Math.min(from, to), to: Math.max(from, to), point: !(t.startDateTime && t.dueDateTime) }
+  })
+  if (!items.length) {
+    box.append(el("div", "Noch keine Aufgabe hat ein Datum. Bitte in Teams Start oder Fälligkeit eintragen.", "muted"))
+    return
+  }
+  // Zeitraum: ganze Monate, heute immer sichtbar
+  const first = new Date(Math.min(today, ...items.map(i => i.from)) * DAY)
+  const last = new Date(Math.max(today, ...items.map(i => i.to)) * DAY)
+  const min = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1) / DAY
+  const max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
+  const pos = d => (d - min) / (max - min) * 100 + "%"
+
+  const inner = el("div", "", "g-inner")
+  const row = (name, cls) => {
+    const line = el("div", "", cls ? "g-row " + cls : "g-row")
+    const title = el("div", name, "g-name")
+    title.title = name
+    const track = el("div", "", "g-track")
+    line.append(title, track)
+    inner.append(line)
+    return track
+  }
+  const mark = (track, cls, left) => {
+    const node = el("div", "", cls)
+    node.style.left = left
+    track.append(node)
+    return node
+  }
+
+  const clickable = (line, id) => {
+    line.setAttribute("role", "button")
+    line.tabIndex = 0
+    line.onclick = () => editTask(id)
+    line.onkeydown = e => { if (e.key === "Enter") editTask(id) }
+  }
+
+  const head = row("")
+  const months = (max - min) / 30
+  const step = Math.ceil(months / 10)  // bei langen Zeitraeumen weniger Beschriftungen
+  for (let d = new Date(min * DAY); d.getTime() / DAY < max; d.setUTCMonth(d.getUTCMonth() + step)) {
+    const month = mark(head, "g-month", pos(d.getTime() / DAY))
+    month.textContent = d.toLocaleDateString("de-DE", { month: "short", year: "2-digit", timeZone: "UTC" })
+  }
+  mark(head, "g-today", pos(today + 0.5))
+
+  for (const bucket of buckets) {
+    const own = items.filter(i => i.task.bucketId === bucket.id).sort((a, b) => a.from - b.from || a.to - b.to)
+    if (!own.length) continue
+    mark(row(bucket.name, "g-group"), "g-today", pos(today + 0.5))
+    for (const item of own) {
+      const t = item.task
+      const track = row(t.title)
+      clickable(track.parentNode, t.id)
+      mark(track, "g-today", pos(today + 0.5))
+      const state = t.percentComplete === 100 ? " done" : t.dueDateTime && dayOf(t.dueDateTime) < today ? " late" : ""
+      const node = mark(track, (item.point ? "g-point" : "g-bar") + state,
+        pos(item.point ? item.from + 0.5 : item.from))
+      if (!item.point) node.style.width = (item.to - item.from + 1) / (max - min) * 100 + "%"
+      node.title = t.title + ": " + (item.point
+        ? date(t.dueDateTime || t.startDateTime)
+        : date(t.startDateTime) + " bis " + date(t.dueDateTime))
+    }
+  }
+  const missing = tasks.length - items.length
+  box.append(inner, el("div", "Blau offen, Grün erledigt, Rot überfällig, rote Linie heute, Raute nur ein Datum."
+    + (missing ? " Ohne Datum und daher nicht gezeigt: " + missing : ""), "g-legend"))
+}
+
+// Knopf: zwischen Karten und Gantt wechseln
+let gantt = false
+function showView() {
+  $("grid").hidden = gantt
+  $("gantt").hidden = !gantt
+  $("view").textContent = gantt ? "Karten Ansicht" : "Gantt Ansicht"
+}
+$("view").onclick = () => { gantt = !gantt; showView() }
+
+function render(buckets, tasks) {
+  $("grid").replaceChildren()
+  // Am weitesten fortgeschrittene Projekte zuerst, bei Gleichstand mehr erledigte Aufgaben
+  const score = bucket => {
+    const own = tasks.filter(t => t.bucketId === bucket.id)
+    const sum = own.reduce((total, t) => total + t.percentComplete, 0)
+    return [own.length ? sum / own.length : 0, own.filter(t => t.percentComplete === 100).length, own.length]
+  }
+  const sorted = [...buckets].sort((a, b) => {
+    const x = score(a), y = score(b)
+    return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]
+  })
+  renderGantt(sorted, tasks)
+  $("view").hidden = false
+  showView()
+  for (const bucket of sorted) {
+    const own = tasks.filter(t => t.bucketId === bucket.id)
+    // Erledigt: erst die Abklaerung, dann nach Titel mit richtiger Zahlenfolge (Workshop 2 vor Workshop 10)
+    const first = t => /^\s*abkl/i.test(t.title) ? 0 : 1
+    const done = own.filter(t => t.percentComplete === 100)
+      .sort((a, b) => first(a) - first(b) || a.title.localeCompare(b.title, "de", { numeric: true }))
+    // Naechster Schritt: oberste offene Aufgabe, wie in der Spalte in Planner sortiert
+    const open = own.filter(t => t.percentComplete < 100)
+      .sort((a, b) => a.hint < b.hint ? -1 : a.hint > b.hint ? 1 : 0)
+    const progress = own.length
+      ? Math.round(own.reduce((sum, t) => sum + t.percentComplete, 0) / own.length) : 0
+
+    const card = el("section", "", "card")
+    const bar = el("div", "", "bar")
+    const fill = el("div")
+    fill.style.width = progress + "%"
+    bar.append(fill)
+    const top = el("div", "", "top")
+    const heading = el("h2", bucket.name)
+    heading.append(editButton(() => editBucket(bucket)))
+    top.append(heading, el("span", progress + " %", "percent"))
+    card.append(top, bar, el("div", done.length + " von " + own.length + " Aufgaben erledigt", "meta"))
+
+    card.append(el("div", "Erledigt", "label"))
+    if (!done.length) card.append(el("div", "noch nichts", "muted"))
+    const list = el("ul", "", "done")
+    for (const task of done) {
+      const item = el("li", label(task))
+      item.append(editButton(() => editTask(task.id)))
+      list.append(item)
+      addNote(item, task)
+    }
+    if (done.length) card.append(list)
+    card.append(el("div", "Nächster Schritt", "label"))
+    const next = open[0]
+    if (next) {
+      const late = next.dueDateTime && next.dueDateTime.slice(0, 10) < new Date().toISOString().slice(0, 10)
+      const step = el("div", label(next), late ? "step late" : "step")
+      step.append(editButton(() => editTask(next.id)))
+      card.append(step)
+      addNote(step, next)
+    } else {
+      card.append(el("div", "keine offene Aufgabe", "muted"))
+    }
+    if (open.length > 1) {
+      card.append(el("div", "Danach", "label"))
+      for (const task of open.slice(1)) {
+        const line = el("div", label(task), "muted")
+        line.append(editButton(() => editTask(task.id)))
+        card.append(line)
+        addNote(line, task)
+      }
+    }
+    // Rand: gelb ab 7 Tagen, rot ab 3 Tagen vor dem Workshop (auch wenn ueberfaellig)
+    const workshop = open.filter(t => isWorkshop(t) && t.dueDateTime)
+      .sort((a, b) => a.dueDateTime.localeCompare(b.dueDateTime))[0]
+    if (workshop) {
+      const days = daysUntil(workshop.dueDateTime)
+      if (days <= 7) card.classList.add(days <= 3 ? "urgent" : "soon")
+    }
+    $("grid").append(card)
+  }
+}
+
+async function loadPlan() {
+  const id = planId
+  status("Lade Daten ...")
+  const [buckets, tasks] = await Promise.all([
+    graph("/planner/plans/" + id + "/buckets"),
+    graph("/planner/plans/" + id + "/tasks")
+  ])
+  // Die Reihenfolge in der Board Ansicht steht in einem eigenen Datensatz je Aufgabe
+  const token = await getToken()
+  await Promise.all(tasks.filter(t => t.percentComplete < 100).map(async t => {
+    const res = await fetch("https://graph.microsoft.com/v1.0/planner/tasks/" + t.id + "/bucketTaskBoardFormat",
+      { headers: { Authorization: "Bearer " + token } })
+    if (!res.ok) throw new Error("Graph Fehler " + res.status)
+    t.hint = (await res.json()).orderHint || ""
+  }))
+  render(buckets, tasks)
+  status("Stand: " + new Date().toLocaleString("de-DE"))
+}
+
+async function start() {
+  await getApp()
+  if (!app.getAllAccounts().length) {
+    await app.loginRedirect({ scopes: SCOPES })  // Anmeldung im selben Fenster, funktioniert auch am Handy
+    return
+  }
+  const GROUPS = ["48f15606-853d-473c-867d-0a0d04674988", "2e2fc36c-abfa-43ec-9982-30a22b4a4586"]
+  let plans = [], fehler = []
+  try { plans = await graph("/me/planner/plans") } catch (e) { fehler.push(e.message) }
+  let plan = plans.find(p => PLAN_NAME.test(p.title))
+  for (const g of GROUPS) {
+    if (plan) break
+    try {
+      const gp = await graph("/groups/" + g + "/planner/plans")
+      plans = plans.concat(gp)
+      plan = gp.find(p => PLAN_NAME.test(p.title))
+    } catch (e) { fehler.push(e.message) }
+  }
+  if (!plan) return status("Plan nicht gefunden. Vorhandene Pläne: " + (plans.map(p => p.title).join(", ") || "keine") + (fehler.length ? ". Fehler: " + fehler.join(" | ") : ""))
+  planId = plan.id
+  $("reload").hidden = false
+  $("login").hidden = true
+  await loadPlan()
+}
+
+const run = fn => () => fn().catch(e => status(e.message))
+$("login").onclick = run(start)
+// Schon angemeldet (z. B. nach der Rueckkehr von Microsoft): sofort laden
+run(async () => { await getApp(); if (app.getAllAccounts().length) await start() })()
+$("reload").onclick = run(loadPlan)
+
+// Beim Laden oben bleiben und nicht automatisch nach unten springen
+if ("scrollRestoration" in history) history.scrollRestoration = "manual"
+addEventListener("load", () => setTimeout(() => window.scrollTo({ top: 0, behavior: "instant" }), 100))
+})()
+}
+const lib = document.createElement("script")
+lib.src = "https://cdn.jsdelivr.net/npm/@azure/msal-browser@3/lib/msal-browser.min.js"
+lib.onload = main
+lib.onerror = main
+document.head.append(lib)
+})()
