@@ -82,7 +82,8 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .g-month{position:absolute;top:0;bottom:0;border-left:1px solid #e6e9f0;padding-left:6px;font-size:12px;color:#8a93a6;white-space:nowrap}
 .g-today{position:absolute;top:0;bottom:-1px;width:2px;background:#d32f2f}.g-bar{position:absolute;top:9px;height:12px;min-width:6px;border-radius:99px;background:#3b66c4}
 .g-point{position:absolute;top:9px;width:12px;height:12px;margin-left:-6px;background:#3b66c4;transform:rotate(45deg)}
-.g-bar.done,.g-point.done{background:#5cc299}.g-bar.late,.g-point.late{background:#d32f2f}.g-legend{margin-top:12px;font-size:12px;color:#6b7589}
+.g-bar.done,.g-point.done{background:#5cc299}.g-bar.late,.g-point.late{background:#d32f2f}.g-date{position:absolute;z-index:1;top:5px;padding:0 3px;background:#fff;font-size:12px;color:#172033;white-space:nowrap}
+.g-legend{margin-top:12px;font-size:12px;color:#6b7589}
 </style><main><h1 id="name">Projektstand</h1><form id="form"><label>Passwort <input id="pw" type="password" required autofocus></label> <button>Anzeigen</button></form><p id="stand"></p><button id="view" type="button" hidden>Gantt Ansicht</button><div id="grid"></div><div id="gantt" hidden></div></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
@@ -142,7 +143,15 @@ function renderGantt(projects) {
       const state = item.done ? " done" : t.due && dayOf(t.due) < today ? " late" : ""
       const node = mark(track, (item.point ? "g-point" : "g-bar") + state, pos(item.point ? item.from + 0.5 : item.from))
       if (!item.point) node.style.width = (item.to - item.from + 1) / (max - min) * 100 + "%"
-      node.title = t.title + ": " + (item.point ? date(t.due || t.start) : date(t.start) + " bis " + date(t.due))
+      // Datum sichtbar neben Raute bzw. Balken, am rechten Rand links davon
+      const day = v => new Date(v).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
+      const text = item.point ? day(t.due || t.start) : date(t.start) + " bis " + date(t.due)
+      node.title = t.title + ": " + text
+      const label = div("g-date", text)
+      const start = (item.from - min) / (max - min), end = (item.to + 1 - min) / (max - min)
+      if (end > .72) label.style.right = "calc(" + (1 - start) * 100 + "% + 10px)"
+      else label.style.left = "calc(" + (item.point ? (item.from + .5 - min) / (max - min) : end) * 100 + "% + 12px)"
+      track.append(label)
     }
   }
   const missing = projects.reduce((n, pr) => n + pr.done.length + pr.open.length, 0) - items.length
