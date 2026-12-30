@@ -143,7 +143,9 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 @media(max-width:600px){#banner{gap:10px}#banner img{width:64px;height:64px}}
 #kontakt{max-width:460px;margin:0 auto}#kontakt dl{margin:14px 0 0}#kontakt dt{margin-top:14px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}#kontakt dd{margin:2px 0 0;white-space:pre-line;overflow-wrap:anywhere}#kontakt a{color:#0d7d7d}
 #form label.stay{display:flex;align-items:center;gap:8px}#form label.stay input{width:auto;margin:0}
-</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><main><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><label class="stay"><input id="stay" type="checkbox"> Angemeldet bleiben (30 Tage, nur auf eigenen Geräten)</label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button><button id="contact" type="button" hidden>Kontakt</button><button id="logout" type="button" hidden>Abmelden</button></div><div id="grid"></div><div id="gantt" hidden></div><section id="kontakt" hidden></section></main>
+#spin{display:none;width:42px;height:42px;margin:80px auto;border:4px solid #d5e5e5;border-top-color:#0d7d7d;border-radius:50%;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.wait #spin{display:block}.wait #name,.wait #form,.wait #stand{display:none}
+</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><main><script>try { if (localStorage.getItem("angemeldet." + location.hash.slice(1).split(".")[0])) document.documentElement.classList.add("wait") } catch (e) {}</script><div id="spin" role="status" aria-label="Wird geladen"></div><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><label class="stay"><input id="stay" type="checkbox"> Angemeldet bleiben (30 Tage, nur auf eigenen Geräten)</label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button><button id="contact" type="button" hidden>Kontakt</button><button id="logout" type="button" hidden>Abmelden</button></div><div id="grid"></div><div id="gantt" hidden></div><section id="kontakt" hidden></section></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
@@ -327,17 +329,15 @@ fetch(location.pathname, { method: "POST", body: JSON.stringify({ p: plan, k: se
   .then(data => { const field = document.getElementById("user"); if (data && field) field.value = data.name })
   .catch(() => {})
 document.getElementById("logout").onclick = () => { forget(); location.reload() }
-// Schon angemeldet: ohne Passwort laden
+// Schon angemeldet: ohne Passwort laden, bis dahin nur das Ladezeichen
+const ready = () => document.documentElement.classList.remove("wait")
 if (saved()) {
-  document.getElementById("form").hidden = true
-  document.getElementById("stand").textContent = "Lade ..."
-  load().catch(e => {
+  load().then(ready, e => {
     if (e.status === 404) forget()  // abgelaufen oder Passwort geaendert
-    const form = document.getElementById("form")
-    if (form) form.hidden = false
+    ready()
     document.getElementById("stand").textContent = e.status === 404 ? "Bitte neu anmelden." : "Laden hat nicht geklappt. Bitte erneut anmelden oder später versuchen."
   })
-}
+} else ready()
 document.getElementById("form").onsubmit = e => {
   e.preventDefault()
   password = document.getElementById("pw").value
