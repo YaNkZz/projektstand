@@ -27,14 +27,14 @@ async function read(token, path) {
 }
 
 // Nur Titel und Termin verlassen den Dienst, keine Notizen, keine Personen
-// Uhrzeit und Ort stehen am Ende des Titels ("2. Workshop, 09:30 Uhr, Ort: Rathaus") und werden getrennt geliefert
+// Uhrzeit und Ort stehen am Ende des Titels ("2. Workshop, 09:30 bis 12:00 Uhr, Ort: Rathaus") und werden getrennt geliefert
 const PLACE = /,?\s*Ort:\s*(.*)$/
-const TIME = /,?\s*(\d{1,2}:\d{2}) Uhr\s*$/
+const TIME = /,?\s*(\d{1,2}:\d{2})(?:\s*(?:bis|-|–)\s*(\d{1,2}:\d{2}))? Uhr\s*$/
 const slim = t => {
   const p = t.title.match(PLACE)
   const rest = p ? t.title.slice(0, p.index) : t.title
   const m = rest.match(TIME)
-  return { title: m ? rest.slice(0, m.index) : rest, time: m ? m[1].padStart(5, "0") : null, place: p ? p[1].trim() : null,
+  return { title: m ? rest.slice(0, m.index) : rest, time: m ? m[1].padStart(5, "0") : null, until: m && m[2] ? m[2].padStart(5, "0") : null, place: p ? p[1].trim() : null,
     due: t.dueDateTime ? t.dueDateTime.slice(0, 10) : null,
     // Workshops und Abklaerungsgespraeche: der Kunde sieht nur den Termin, nicht die Vorbereitungszeit
     start: t.startDateTime && !(t.dueDateTime && /workshop|abkl/i.test(t.title)) ? t.startDateTime.slice(0, 10) : null }
@@ -97,8 +97,9 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 </style><main><h1 id="name">Projektstand</h1><form id="form"><label>Passwort <input id="pw" type="password" required autofocus></label> <button>Anzeigen</button></form><p id="stand"></p><button id="view" type="button" hidden>Gantt Ansicht</button><div id="grid"></div><div id="gantt" hidden></div></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
+const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
 const line = t => {
-  const when = [t.due ? t.due.split("-").reverse().join(".") : "", t.time ? t.time + " Uhr" : "", t.place].filter(Boolean).join(", ")
+  const when = [t.due ? t.due.split("-").reverse().join(".") : "", span(t), t.place].filter(Boolean).join(", ")
   return el("li", t.title + (when ? " (" + when + ")" : ""))
 }
 // Kalendertage bis zum Termin, negativ = vorbei
@@ -138,7 +139,7 @@ function renderGantt(projects) {
   let max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
   // Rechts Platz fuer das Datum lassen: Achse notfalls um weitere Monate verlaengern
   const lastEnd = Math.max(...items.map(i => i.to)) + 1
-  const longest = Math.max(...items.map(i => (i.task.time ? 28 : 18) + (i.task.place ? short(i.task.place).length + 2 : 0) + (i.point ? 0 : 10)))
+  const longest = Math.max(...items.map(i => (i.task.until ? 38 : i.task.time ? 28 : 18) + (i.task.place ? short(i.task.place).length + 2 : 0) + (i.point ? 0 : 10)))
   const room = Math.min(.55, (longest * 6.3 + 20) / 680)
   while ((lastEnd - min) / (max - min) > 1 - room) {
     const d = new Date(max * DAY)
@@ -179,7 +180,7 @@ function renderGantt(projects) {
       if (!item.point) node.style.width = (item.to - item.from + 1) / (max - min) * 100 + "%"
       // Datum sichtbar neben Raute bzw. Balken, immer rechts davon
       const day = v => new Date(v).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
-      const text = (item.point ? day(t.due || t.start) : date(t.start) + " bis " + date(t.due)) + (t.time ? ", " + t.time + " Uhr" : "")
+      const text = (item.point ? day(t.due || t.start) : date(t.start) + " bis " + date(t.due)) + (t.time ? ", " + span(t) : "")
         + (t.place ? ", " + short(t.place) : "")
       node.title = t.title + ": " + text
       const label = div("g-date", text)

@@ -244,7 +244,8 @@ async function editTask(id) {
       { key: "title", name: "Titel", type: "text", value: split(task).name },
       { key: "start", name: "Starttermin", type: "date", value: toInput(task.startDateTime) },
       { key: "due", name: "Endtermin", type: "date", value: toInput(task.dueDateTime) },
-      { key: "time", name: "Uhrzeit", type: "time", value: split(task).time },
+      { key: "time", name: "Uhrzeit von", type: "time", value: split(task).time },
+      { key: "until", name: "Uhrzeit bis", type: "time", value: split(task).until },
       { key: "place", name: "Ort", type: "text", value: split(task).place },
       { key: "percent", name: "Status", type: "select", value: percent, options: states },
       { key: "note", name: "Notiz", type: "textarea", value: details.description || "" }
@@ -252,7 +253,7 @@ async function editTask(id) {
       if (!all.title.trim()) throw new Error("Bitte einen Titel eingeben.")
       if (all.start && all.due && all.start > all.due) throw new Error("Der Starttermin liegt nach dem Endtermin.")
       const body = {}
-      if ("title" in changed || "time" in changed || "place" in changed) body.title = join(all.title, all.time, all.place)
+      if ("title" in changed || "time" in changed || "until" in changed || "place" in changed) body.title = join(all.title, all.time, all.until, all.place)
       if ("start" in changed) body.startDateTime = toIso(changed.start)
       if ("due" in changed) body.dueDateTime = toIso(changed.due)
       if ("percent" in changed) body.percentComplete = Number(changed.percent)
@@ -284,13 +285,14 @@ function newTask(bucket, lastHint) {
     { key: "title", name: "Titel", type: "text", value: "" },
     { key: "start", name: "Starttermin", type: "date", value: "" },
     { key: "due", name: "Endtermin", type: "date", value: "" },
-    { key: "time", name: "Uhrzeit", type: "time", value: "" },
+    { key: "time", name: "Uhrzeit von", type: "time", value: "" },
+    { key: "until", name: "Uhrzeit bis", type: "time", value: "" },
     { key: "place", name: "Ort", type: "text", value: "" },
     { key: "note", name: "Notiz", type: "textarea", value: "" }
   ], async (changed, all) => {
     if (!all.title.trim()) throw new Error("Bitte einen Titel eingeben.")
     if (all.start && all.due && all.start > all.due) throw new Error("Der Starttermin liegt nach dem Endtermin.")
-    const body = { planId: bucket.planId, bucketId: bucket.id, title: join(all.title, all.time, all.place) }
+    const body = { planId: bucket.planId, bucketId: bucket.id, title: join(all.title, all.time, all.until, all.place) }
     if (all.start) body.startDateTime = toIso(all.start)
     if (all.due) body.dueDateTime = toIso(all.due)
     const token = await getToken()
@@ -347,23 +349,27 @@ const short = text => text.length > 24 ? text.slice(0, 23) + "…" : text
 // Titel mit Datum (Faelligkeitsdatum in Planner = Tag des Workshops)
 const isWorkshop = t => /workshop/i.test(t.title)
 // Uhrzeit und Ort: Planner hat dafuer keine Felder, sie stehen deshalb am Ende des Titels
-// ("2. Workshop, 09:30 Uhr, Ort: Rathaus")
+// ("2. Workshop, 09:30 bis 12:00 Uhr, Ort: Rathaus")
 const PLACE = /,?\s*Ort:\s*(.*)$/
-const TIME = /,?\s*(\d{1,2}:\d{2}) Uhr\s*$/
+const TIME = /,?\s*(\d{1,2}:\d{2})(?:\s*(?:bis|-|–)\s*(\d{1,2}:\d{2}))? Uhr\s*$/
+const pad = v => v ? v.padStart(5, "0") : ""
+const span = (time, until) => time ? time + (until ? " bis " + until : "") + " Uhr" : ""
 function split(t) {
   const p = t.title.match(PLACE)
   const rest = p ? t.title.slice(0, p.index) : t.title
   const m = rest.match(TIME)
-  return { name: m ? rest.slice(0, m.index) : rest, time: m ? m[1].padStart(5, "0") : "", place: p ? p[1].trim() : "" }
+  return { name: m ? rest.slice(0, m.index) : rest, time: m ? pad(m[1]) : "", until: m ? pad(m[2]) : "", place: p ? p[1].trim() : "" }
 }
-function join(name, time, place) {
-  const title = name.trim() + (time ? ", " + time.slice(0, 5) + " Uhr" : "") + (place.trim() ? ", Ort: " + place.trim() : "")
+function join(name, time, until, place) {
+  if (until && !time) throw new Error("Bitte auch \"Uhrzeit von\" eintragen.")
+  if (until && until <= time) throw new Error("Die Uhrzeit \"bis\" muss nach \"von\" liegen.")
+  const title = name.trim() + (time ? ", " + span(time.slice(0, 5), until.slice(0, 5)) : "") + (place.trim() ? ", Ort: " + place.trim() : "")
   if (title.length > 255) throw new Error("Titel und Ort sind zusammen zu lang.")
   return title
 }
 const label = t => {
-  const { name, time, place } = split(t)
-  const when = [t.dueDateTime ? date(t.dueDateTime) : "", time ? time + " Uhr" : "", place].filter(Boolean).join(", ")
+  const { name, time, until, place } = split(t)
+  const when = [t.dueDateTime ? date(t.dueDateTime) : "", span(time, until), place].filter(Boolean).join(", ")
   return name + (when ? " (" + when + ")" : "")
 }
 
@@ -397,7 +403,7 @@ function renderGantt(buckets, tasks) {
   let max = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1) / DAY
   // Rechts Platz fuer das Datum lassen: Achse notfalls um weitere Monate verlaengern
   const lastEnd = Math.max(...items.map(i => i.to)) + 1
-  const longest = Math.max(...items.map(i => { const x = split(i.task); return (x.time ? 28 : 18) + (x.place ? short(x.place).length + 2 : 0) + (i.point || /workshop|abkl/i.test(x.name) ? 0 : 10) }))
+  const longest = Math.max(...items.map(i => { const x = split(i.task); return (x.until ? 38 : x.time ? 28 : 18) + (x.place ? short(x.place).length + 2 : 0) + (i.point || /workshop|abkl/i.test(x.name) ? 0 : 10) }))
   const room = Math.min(.55, (longest * 6.3 + 20) / 680)
   while ((lastEnd - min) / (max - min) > 1 - room) {
     const d = new Date(max * DAY)
@@ -458,7 +464,7 @@ function renderGantt(buckets, tasks) {
     mark(groupTrack, "g-today", pos(today + 0.5))
     for (const item of own) {
       const t = item.task
-      const { name, time, place } = split(t)
+      const { name, time, until, place } = split(t)
       const track = row(name)
       clickable(track.parentNode, t.id)
       grid(track)
@@ -472,7 +478,7 @@ function renderGantt(buckets, tasks) {
         : date(t.startDateTime) + " bis " + date(t.dueDateTime))
       // Datum sichtbar daneben, beim Workshop der Veranstaltungstag, immer rechts davon
       const text = (item.point || (/workshop|abkl/i.test(t.title) && t.dueDateTime) ? day(t.dueDateTime || t.startDateTime)
-        : date(t.startDateTime) + " bis " + date(t.dueDateTime)) + (time ? ", " + time + " Uhr" : "")
+        : date(t.startDateTime) + " bis " + date(t.dueDateTime)) + (time ? ", " + span(time, until) : "")
         + (place ? ", " + short(place) : "")
       const tag = el("div", text, "g-date")
       const end = (item.to + 1 - min) / (max - min)
