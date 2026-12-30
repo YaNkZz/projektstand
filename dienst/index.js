@@ -28,7 +28,8 @@ async function read(token, path) {
 
 // Nur Titel und Termin verlassen den Dienst, keine Notizen, keine Personen
 const slim = t => ({ title: t.title, due: t.dueDateTime ? t.dueDateTime.slice(0, 10) : null,
-  start: t.startDateTime ? t.startDateTime.slice(0, 10) : null })
+  // Workshops: der Kunde sieht nur den Termin, nicht die Vorbereitungszeit
+  start: t.startDateTime && !(t.dueDateTime && /workshop/i.test(t.title)) ? t.startDateTime.slice(0, 10) : null })
 
 async function customerData(planId, key, password) {
   const token = await appToken()
@@ -145,7 +146,7 @@ function renderGantt(projects) {
     }
   }
   const missing = projects.reduce((n, pr) => n + pr.done.length + pr.open.length, 0) - items.length
-  box.append(inner, div("g-legend", "Blau offen, Grün erledigt, Rot überfällig, rote Linie heute, Raute nur ein Datum."
+  box.append(inner, div("g-legend", "Blau offen, Grün erledigt, Rot überfällig, rote Linie heute, Raute einzelner Termin."
     + (missing ? " Ohne Datum und daher nicht gezeigt: " + missing : "")))
 }
 let gantt = false
