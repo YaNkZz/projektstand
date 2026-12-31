@@ -611,7 +611,7 @@ function showView() {
   }
   // Der Kalender zeigt immer die Termine aller Kunden
   $("customer").hidden = mode === "calendar"
-  $("share").hidden = mode === "calendar" || !SHARE_URL || !customer
+  $("share").hidden = !SHARE_URL
 }
 $("view").onclick = () => { mode = "gantt"; showView() }
 $("cal").onclick = () => { mode = "calendar"; showView() }
@@ -688,6 +688,7 @@ $("customer").onchange = () => { customer = $("customer").value; render(...lastD
 
 // Fester Link je Kunde. Der Schluessel steht im Plan (Bezeichnung 25) und bleibt gleich.
 async function share() {
+  if (!customer) return status("Bitte zuerst im Taskboard einen Kunden auswählen, dann Share drücken.")
   const path = "/planner/plans/" + customer + "/details"
   const details = await getOne(path)
   let key = (details.categoryDescriptions || {}).category25
@@ -717,7 +718,6 @@ $("share").onclick = () => share().catch(e => status(e.message))
 function render(allBuckets, allTasks) {
   lastData = [allBuckets, allTasks]
   fillCustomers()
-  $("share").hidden = !SHARE_URL || !customer
   const buckets = customer ? allBuckets.filter(b => b.planId === customer) : allBuckets
   const tasks = customer ? allTasks.filter(t => t.planId === customer) : allTasks
   $("grid").className = buckets.length === 1 ? "single" : ""
