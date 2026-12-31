@@ -1091,8 +1091,8 @@ function render(allBuckets, allTasks) {
         addNote(line, task)
       }
     }
-    // Rand: gelb ab 7 Tagen, rot ab 3 Tagen vor dem Workshop (auch wenn ueberfaellig)
-    const workshop = open.filter(t => isWorkshop(t) && t.dueDateTime)
+    // Rand: gelb ab 7 Tagen, rot ab 3 Tagen vor Workshop oder Abklaerungsgespraech (auch wenn ueberfaellig)
+    const workshop = open.filter(t => (isWorkshop(t) || /abkl/i.test(t.title)) && t.dueDateTime)
       .sort((a, b) => a.dueDateTime.localeCompare(b.dueDateTime))[0]
     if (workshop) {
       const days = daysUntil(workshop.dueDateTime)
