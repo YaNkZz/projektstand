@@ -186,17 +186,24 @@ async function fillWorkshopStarts(tasks) {
   return errors.length ? "Nicht gespeichert: " + errors.join(" | ") : ""
 }
 
-// Eine Woche vor jedem offenen Workshop eine Karte "Workshop vorbereiten" im To-Do Board anlegen.
+// Vor offenen Terminen eine Karte "... vorbereiten" im To-Do Board anlegen:
+// Workshops eine Woche vorher, Abklaerungsgespraeche zwei Tage vorher.
 // Gleicher Titel = schon angelegt, auch wenn die Karte erledigt ist
+const PREPARE = [
+  { match: /abkl/i, days: 2, label: "Abklärungsgespräch vorbereiten" },
+  { match: /workshop/i, days: 7, label: "Workshop vorbereiten" }
+]
+const preparation = t => PREPARE.find(p => p.match.test(t.title))
 let preparing = Promise.resolve("")
 function prepareWorkshops(buckets, tasks) {
   return preparing = preparing.then(() => createPreparations(buckets, tasks)).catch(e => "Vorbereitungskarte nicht angelegt: " + e.message)
 }
 async function createPreparations(buckets, tasks) {
   const soon = tasks.filter(t => {
-    if (!isWorkshop(t) || t.percentComplete >= 100 || !t.dueDateTime) return false
+    const rule = preparation(t)
+    if (!rule || t.percentComplete >= 100 || !t.dueDateTime) return false
     const days = daysUntil(t.dueDateTime)
-    return days >= 0 && days <= 7
+    return days >= 0 && days <= rule.days
   })
   if (!soon.length) return ""
   const [columns, cards] = await Promise.all(["/buckets", "/tasks"].map(p => graph("/planner/plans/" + TODO_PLAN + p)))
@@ -207,7 +214,9 @@ async function createPreparations(buckets, tasks) {
     const customer = (customerPlans.find(p => p.id === t.planId) || {}).name || ""
     const project = (buckets.find(b => b.id === t.bucketId) || {}).name || ""
     const where = project.includes(customer) ? project : [customer, project].filter(Boolean).join(" ")
-    const title = ("Workshop vorbereiten: " + split(t).name + (where ? ", " + where : "")).slice(0, 255)
+    // "Abklärungsgespräch" nicht doppelt nennen
+    const name = split(t).name.replace(/^\s*Abklärungsgespräch\s*$/i, "")
+    const title = (preparation(t).label + ": " + [name, where].filter(Boolean).join(", ")).slice(0, 255)
     if (known.has(title)) continue
     const token = await getToken()
     const res = await fetch("https://graph.microsoft.com/v1.0/planner/tasks", {
