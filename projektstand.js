@@ -1254,11 +1254,52 @@ function bookDate(v) {
   return m ? [+m[2], m[1] - 1] : null
 }
 
+// Ein Blatt aus einer .xlsx Datei lesen: die Datei ist ein ZIP Archiv mit XML darin
+async function readSheet(buffer, name) {
+  const view = new DataView(buffer), text = new TextDecoder(), files = {}
+  let end = buffer.byteLength - 22
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--
+  if (end < 0) throw new Error("Die Buchhaltung ist keine lesbare Excel Datei.")
+  let at = view.getUint32(end + 16, true)
+  for (let i = 0; i < view.getUint16(end + 10, true); i++) {
+    const length = view.getUint16(at + 28, true), local = view.getUint32(at + 42, true)
+    files[text.decode(new Uint8Array(buffer, at + 46, length))] = { method: view.getUint16(at + 10, true), size: view.getUint32(at + 20, true), local }
+    at += 46 + length + view.getUint16(at + 30, true) + view.getUint16(at + 32, true)
+  }
+  const xml = async path => {
+    const f = files[path]
+    if (!f) return null
+    const start = f.local + 30 + view.getUint16(f.local + 26, true) + view.getUint16(f.local + 28, true)
+    let data = new Blob([new Uint8Array(buffer, start, f.size)]).stream()
+    if (f.method === 8) data = data.pipeThrough(new DecompressionStream("deflate-raw"))
+    return new DOMParser().parseFromString(await new Response(data).text(), "application/xml")
+  }
+  const all = (node, tag) => node ? [...node.getElementsByTagNameNS("*", tag)] : []
+  const words = node => all(node, "t").map(t => t.textContent).join("")
+  const sheet = all(await xml("xl/workbook.xml"), "sheet").find(x => x.getAttribute("name") === name)
+  if (!sheet) throw new Error("In der Buchhaltung fehlt das Blatt " + name + ".")
+  const id = sheet.getAttribute("r:id")
+  const target = all(await xml("xl/_rels/workbook.xml.rels"), "Relationship").find(r => r.getAttribute("Id") === id).getAttribute("Target")
+  const shared = all(await xml("xl/sharedStrings.xml"), "si").map(words)
+  return all(await xml(target.startsWith("/") ? target.slice(1) : "xl/" + target), "row").map(row => {
+    const cells = []
+    for (const c of all(row, "c")) {
+      const col = [...c.getAttribute("r").replace(/\d/g, "")].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1
+      const type = c.getAttribute("t"), value = (all(c, "v")[0] || {}).textContent
+      cells[col] = type === "s" ? shared[value] : type === "inlineStr" ? words(c) : type === "str" || type === "d" ? value : value === undefined ? "" : Number(value)
+    }
+    return Array.from(cells, v => v === undefined ? "" : v)
+  })
+}
+
 async function openFinance() {
   $("finance").replaceChildren()
   status("Lade Daten ...")
   const path = BOOK.split("/").map(encodeURIComponent).join("/")
-  const rows = (await fileApi(item(ROOT.id) + ":/" + path + ":/workbook/worksheets('Buchungen')/usedRange(valuesOnly=true)?$select=values")).values
+  const file = await fileApi(item(ROOT.id) + ":/" + path)
+  const res = await fetch(file["@microsoft.graph.downloadUrl"])
+  if (!res.ok) throw new Error("Die Buchhaltung konnte nicht geladen werden (" + res.status + ").")
+  const rows = await readSheet(await res.arrayBuffer(), "Buchungen")
   const [date, type, amount] = ["Datum", "Typ", "Betrag"].map(n => rows[0].findIndex(h => String(h).startsWith(n)))
   if (date < 0 || type < 0 || amount < 0) throw new Error("In der Buchhaltung fehlt die Spalte Datum, Typ oder Betrag.")
   const entries = rows.slice(1).filter(r => String(r[type]).trim() === "Einnahme")
