@@ -1053,7 +1053,10 @@ function render(allBuckets, allTasks) {
     fill.style.width = progress + "%"
     bar.append(fill)
     const top = el("div", "", "top")
-    const heading = el("h2", bucket.name)
+    // Kartentitel ohne den vorangestellten Kundennamen, im Planner bleibt der volle Name
+    const customerName = (customerPlans.find(p => p.id === bucket.planId) || {}).name || ""
+    const rest = customerName && bucket.name.toLowerCase().startsWith(customerName.toLowerCase() + " ") ? bucket.name.slice(customerName.length).trim() : ""
+    const heading = el("h2", rest || bucket.name)
     clickEdit(heading, () => editBucket(bucket))
     top.append(heading, el("span", progress + " %", "percent"))
     // Kunde ueber dem Projektnamen, wenn er nicht schon darin steht

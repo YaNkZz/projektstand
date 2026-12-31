@@ -449,7 +449,9 @@ async function load() {
     const card = el("section"), top = el("div"), bar = el("div"), fill = el("div"), meta = el("div", pr.done.length + " von " + (pr.done.length + pr.open.length) + " Aufgaben erledigt")
     top.className = "top"; bar.className = "bar"; meta.className = "meta"
     const percent = el("span", pr.progress + " %"); percent.className = "percent"
-    fill.style.width = pr.progress + "%"; bar.append(fill); top.append(el("h2", pr.name), percent); card.append(top, bar, meta)
+    fill.style.width = pr.progress + "%"; bar.append(fill); // Titel ohne den vorangestellten Kundennamen, er steht schon oben auf der Seite
+    const rest = pr.name.toLowerCase().startsWith(data.name.toLowerCase() + " ") ? pr.name.slice(data.name.length).trim() : ""
+    top.append(el("h2", rest || pr.name), percent); card.append(top, bar, meta)
     for (const [title, list] of [["Erledigt", pr.done], ["Als Nächstes", pr.open.slice(0, 1)], ["Weitere Schritte", pr.open.slice(1)]]) {
       if (!list.length) continue
       const ul = el("ul"); ul.append(...list.map(t => {
