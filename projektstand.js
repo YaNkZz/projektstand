@@ -359,7 +359,12 @@ function watchMail() {
   setInterval(() => { if (!document.hidden) unread() }, 60000)
   document.addEventListener("visibilitychange", () => { if (!document.hidden) unread() })
 }
-$("mail").onclick = () => window.open("https://outlook.office.com/mail/", "_blank", "noopener")
+// Auf Apple Geraeten die App "Mail" oeffnen (message: zeigt das Programm, ohne eine neue Mail zu beginnen),
+// sonst Outlook im Web. Ein beliebiges Standardprogramm kann eine Webseite nicht oeffnen
+$("mail").onclick = () => {
+  if (/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)) location.href = "message://"
+  else window.open("https://outlook.office.com/mail/", "_blank", "noopener")
+}
 
 // Eingabefenster: fields = [{key, name, type, value, options}]
 // Unteraufgaben = Checkliste der Aufgabe in Planner (hoechstens 20, je 100 Zeichen)
