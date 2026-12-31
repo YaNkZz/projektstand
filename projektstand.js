@@ -317,6 +317,14 @@ function openDialog(heading, fields, save) {
   }
   for (const input of Object.values(inputs)) input.defaultStart = input.value
   dialog.replaceChildren(form)
+  // Klick neben das Fenster schliesst es, ein dort nur losgelassenes Markieren nicht
+  const outside = e => {
+    const r = dialog.getBoundingClientRect()
+    return e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+  }
+  let startedOutside = false
+  dialog.onpointerdown = e => { startedOutside = outside(e) }
+  dialog.onclick = e => { if (startedOutside && outside(e) && !ok.disabled) dialog.close() }
   dialog.showModal()
   return inputs
 }
