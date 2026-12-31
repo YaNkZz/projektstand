@@ -123,7 +123,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.percent{font-size:14px;font-weight:700;padding:3px 11px;border-radius:999px;background:#e7f4ee;color:#1f6b4b;white-space:nowrap}
 .bar{height:6px;border-radius:99px;background:#edf0f5;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#2f8f68,#5cc299)}
 .meta{margin-top:8px;font-size:13px;color:#6b7589}li.late{color:#a32020}li{margin-bottom:10px}li .sub{font-size:13px;color:#6b7589}li.late .sub{color:#a32020}
-[hidden]{display:none!important}.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:16px}#contact,#logout{cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
+[hidden]{display:none!important}.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:16px}#files,#contact,#logout{cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
 .note{display:block;margin-top:18px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}
 .note textarea{display:block;box-sizing:border-box;width:100%;min-height:80px;margin-top:6px;padding:9px 11px;border:1px solid #c9d0de;border-radius:8px;font:15px/1.5 inherit;font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:400;color:#172033;resize:vertical}
 .note small{display:block;margin-top:4px;font-size:12px;letter-spacing:normal;text-transform:none;font-weight:400}
@@ -163,7 +163,12 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 #termin{box-sizing:border-box;width:min(420px,92vw);max-height:85vh;overflow-y:auto;border:0;border-radius:18px;padding:24px;color:#172033;box-shadow:0 20px 60px rgba(20,33,61,.35)}#termin::backdrop{background:rgba(20,33,61,.45)}
 #termin h2{margin:0 0 4px}#termin dt{margin-top:12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}#termin dd{margin:2px 0 0;overflow-wrap:anywhere}
 #termin button{display:block;margin:18px 0 0 auto;cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:8px 20px;font-weight:600}
-</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><button id="logout" type="button" hidden>Abmelden</button><main><script>try { if (localStorage.getItem("angemeldet." + location.hash.slice(1).split(".")[0])) document.documentElement.classList.add("wait") } catch (e) {}</script><div id="spin" role="status" aria-label="Wird geladen"></div><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><label class="stay"><input id="stay" type="checkbox"> Angemeldet bleiben (30 Tage, nur auf eigenen Geräten)</label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="contact" type="button" hidden>Kontakt</button></div><nav id="tabs" hidden><button type="button" data-view="cards">Karten</button><button type="button" data-view="calendar">Kalender</button><button type="button" data-view="gantt">Diagramm</button></nav><div id="grid"></div><div id="calendar" hidden></div><div id="gantt" hidden></div><dialog id="termin"></dialog><section id="kontakt" hidden></section></main>
+#naechster{max-width:460px;margin:0 auto 16px;text-align:center;border-color:#0d7d7d;cursor:pointer}#naechster small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}
+#naechster strong{display:block;margin-top:6px;font-size:19px;color:#14213d}#naechster div{overflow-wrap:anywhere}#naechster .when{display:inline-block;margin-top:10px;font-size:14px;font-weight:700;padding:3px 11px;border-radius:999px;background:#dcefee;color:#0b6363}
+.to-cal{display:block;margin:14px auto 0;cursor:pointer;background:#fff;color:#14213d;border:1px solid #14213d;border-radius:999px;padding:8px 20px;font-weight:600;font-size:14px}
+#dateien{max-width:460px;margin:0 auto;text-align:center}
+#termin .to-cal{margin:18px 0 0 auto}#termin .to-cal+button{margin-top:10px}
+</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><button id="logout" type="button" hidden>Abmelden</button><main><script>try { if (localStorage.getItem("angemeldet." + location.hash.slice(1).split(".")[0])) document.documentElement.classList.add("wait") } catch (e) {}</script><div id="spin" role="status" aria-label="Wird geladen"></div><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><label class="stay"><input id="stay" type="checkbox"> Angemeldet bleiben (30 Tage, nur auf eigenen Geräten)</label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="files" type="button" hidden>Dateien</button><button id="contact" type="button" hidden>Kontakt</button></div><section id="naechster" hidden></section><nav id="tabs" hidden><button type="button" data-view="cards">Karten</button><button type="button" data-view="calendar">Kalender</button><button type="button" data-view="gantt">Diagramm</button></nav><div id="grid"></div><div id="calendar" hidden></div><div id="gantt" hidden></div><dialog id="termin"></dialog><section id="dateien" hidden><h2>Dateien</h2><p>Noch keine Dateien hinterlegt.</p></section><section id="kontakt" hidden></section></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
@@ -309,6 +314,47 @@ function renderCalendar() {
   }
   document.getElementById("calendar").replaceChildren(head, grid, ...(shown ? [] : [div("cal-empty", "Keine Termine in diesem Monat.")]))
 }
+// Termin als Kalenderdatei (.ics) fuer Outlook, iPhone und Android
+function toCalendar(e) {
+  const t = e.task
+  const clean = v => String(v).replace(/\\\\/g, "\\\\\\\\").replace(/;/g, "\\\\;").replace(/,/g, "\\\\,").replace(/\\r?\\n/g, "\\\\n")
+  const day = t.due.replace(/-/g, "")
+  const clock = v => v.replace(":", "") + "00"
+  let when
+  if (t.time) {
+    const end = t.until || two((Number(t.time.slice(0, 2)) + 1) % 24) + t.time.slice(2)
+    when = ["DTSTART:" + day + "T" + clock(t.time), "DTEND:" + day + "T" + clock(end)]
+  } else when = ["DTSTART;VALUE=DATE:" + day, "DTEND;VALUE=DATE:" + new Date(Date.parse(t.due) + 86400000).toISOString().slice(0, 10).replace(/-/g, "")]
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lahmann Consulting//Projektstand//DE", "BEGIN:VEVENT",
+    "UID:" + day + "-" + encodeURIComponent(e.project + "-" + t.title) + "@lahmannconsulting.de",
+    "DTSTAMP:" + new Date().toISOString().replace(/[-:]|\\.\\d+/g, ""), ...when,
+    "SUMMARY:" + clean(t.title + " (" + e.project + ")"), ...(t.place ? ["LOCATION:" + clean(t.place)] : []), "END:VEVENT", "END:VCALENDAR"]
+  const link = el("a")
+  link.href = URL.createObjectURL(new Blob([lines.join("\\r\\n") + "\\r\\n"], { type: "text/calendar;charset=utf-8" }))
+  link.download = "Termin.ics"
+  document.body.append(link); link.click(); link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+}
+function calendarButton(e) {
+  const button = el("button", "In meinen Kalender")
+  button.type = "button"; button.className = "to-cal"
+  button.onclick = event => { event.stopPropagation(); toCalendar(e) }
+  return button
+}
+const upcoming = e => !e.done && daysUntil(e.task.due) >= 0
+function renderNext() {
+  const box = document.getElementById("naechster")
+  const next = events.filter(upcoming).sort((a, b) => (a.task.due + (a.task.time || "")).localeCompare(b.task.due + (b.task.time || "")))[0]
+  box.dataset.empty = next ? "" : "1"
+  if (!next) return box.replaceChildren()
+  const t = next.task, days = daysUntil(t.due)
+  const date = new Date(t.due).toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
+  const when = el("span", days === 0 ? "heute" : days === 1 ? "morgen" : "in " + days + " Tagen")
+  when.className = "when"
+  box.replaceChildren(el("small", "Nächster Termin"), el("strong", t.title),
+    ...[next.project, date, span(t), t.place].filter(Boolean).map(v => el("div", v)), when, calendarButton(next))
+  box.onclick = () => openEvent(next)
+}
 // Fenster zum Termin, ein Klick daneben schliesst es
 function openEvent(e) {
   const dialog = document.getElementById("termin"), list = el("dl"), close = el("button", "Schließen")
@@ -317,7 +363,7 @@ function openEvent(e) {
   for (const [label, value] of [["Projekt", e.project], ["Datum", day], ["Uhrzeit", span(t)], ["Ort", t.place], ["Stand", e.done ? "Erledigt" : ""]])
     if (value) list.append(el("dt", label), el("dd", value))
   close.type = "button"; close.onclick = () => dialog.close()
-  dialog.replaceChildren(el("h2", t.title), list, close)
+  dialog.replaceChildren(el("h2", t.title), list, ...(upcoming(e) ? [calendarButton(e)] : []), close)
   dialog.showModal()
 }
 {
@@ -330,21 +376,27 @@ function openEvent(e) {
   dialog.onpointerdown = e => { startedOutside = outside(e) }
   dialog.onclick = e => { if (startedOutside && outside(e)) dialog.close() }
 }
-let view = "cards", contact = false
+let view = "cards", contact = false, files = false
 function showView() {
-  document.getElementById("grid").hidden = view !== "cards" || contact
-  document.getElementById("calendar").hidden = view !== "calendar" || contact
-  document.getElementById("gantt").hidden = view !== "gantt" || contact
+  const side = contact || files
+  document.getElementById("grid").hidden = view !== "cards" || side
+  document.getElementById("calendar").hidden = view !== "calendar" || side
+  document.getElementById("gantt").hidden = view !== "gantt" || side
   document.getElementById("kontakt").hidden = !contact
-  document.getElementById("tabs").hidden = contact
+  document.getElementById("dateien").hidden = !files
+  const next = document.getElementById("naechster")
+  next.hidden = side || next.dataset.empty === "1"
+  document.getElementById("tabs").hidden = side
   for (const tab of document.getElementById("tabs").children) {
     tab.classList.toggle("active", tab.dataset.view === view)
     tab.setAttribute("aria-pressed", tab.dataset.view === view)
   }
   document.getElementById("contact").textContent = contact ? "Zurück" : "Kontakt"
+  document.getElementById("files").textContent = files ? "Zurück" : "Dateien"
 }
 for (const tab of document.getElementById("tabs").children) tab.onclick = () => { view = tab.dataset.view; showView() }
-document.getElementById("contact").onclick = () => { contact = !contact; showView() }
+document.getElementById("contact").onclick = () => { contact = !contact; files = false; showView() }
+document.getElementById("files").onclick = () => { files = !files; contact = false; showView() }
 // Meldung unter dem Namen; waehrend geladen wird, steht dort ein drehender Kreis
 function say(text) { const line = document.getElementById("stand"); line.className = ""; line.removeAttribute("aria-label"); line.textContent = text }
 function busy() { const line = document.getElementById("stand"); line.textContent = ""; line.className = "busy"; line.setAttribute("aria-label", "Wird geladen") }
@@ -403,6 +455,8 @@ async function load() {
   events = data.projects.flatMap(pr => pr.done.map(t => [t, true]).concat(pr.open.map(t => [t, false]))
     .filter(([t]) => t.due).map(([task, done]) => ({ task, done, project: pr.name })))
   renderCalendar()
+  renderNext()
+  document.getElementById("files").hidden = false
   if (data.contact) renderContact(data.contact)
   else contact = false
   document.getElementById("contact").hidden = !data.contact
