@@ -186,6 +186,41 @@ async function fillWorkshopStarts(tasks) {
   return errors.length ? "Nicht gespeichert: " + errors.join(" | ") : ""
 }
 
+// Eine Woche vor jedem offenen Workshop eine Karte "Workshop vorbereiten" im To-Do Board anlegen.
+// Gleicher Titel = schon angelegt, auch wenn die Karte erledigt ist
+let preparing = Promise.resolve("")
+function prepareWorkshops(buckets, tasks) {
+  return preparing = preparing.then(() => createPreparations(buckets, tasks)).catch(e => "Vorbereitungskarte nicht angelegt: " + e.message)
+}
+async function createPreparations(buckets, tasks) {
+  const soon = tasks.filter(t => {
+    if (!isWorkshop(t) || t.percentComplete >= 100 || !t.dueDateTime) return false
+    const days = daysUntil(t.dueDateTime)
+    return days >= 0 && days <= 7
+  })
+  if (!soon.length) return ""
+  const [columns, cards] = await Promise.all(["/buckets", "/tasks"].map(p => graph("/planner/plans/" + TODO_PLAN + p)))
+  const column = columns.find(b => /^\s*to[ -]?do\s*$/i.test(b.name)) || columns.sort((a, b) => a.orderHint < b.orderHint ? 1 : -1)[0]
+  if (!column) throw new Error("Im To-Do Board gibt es keine Spalte.")
+  const known = new Set(cards.map(c => c.title))
+  for (const t of soon) {
+    const customer = (customerPlans.find(p => p.id === t.planId) || {}).name || ""
+    const project = (buckets.find(b => b.id === t.bucketId) || {}).name || ""
+    const where = project.includes(customer) ? project : [customer, project].filter(Boolean).join(" ")
+    const title = ("Workshop vorbereiten: " + split(t).name + (where ? ", " + where : "")).slice(0, 255)
+    if (known.has(title)) continue
+    const token = await getToken()
+    const res = await fetch("https://graph.microsoft.com/v1.0/planner/tasks", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ planId: TODO_PLAN, bucketId: column.id, title, dueDateTime: t.dueDateTime })
+    })
+    if (!res.ok) throw new Error("Graph Fehler " + res.status)
+    known.add(title)
+  }
+  return ""
+}
+
 // Eingabefenster: fields = [{key, name, type, value, options}]
 // Unteraufgaben = Checkliste der Aufgabe in Planner (hoechstens 20, je 100 Zeichen)
 const ITEM = "#microsoft.graph.plannerChecklistItem"
@@ -1052,7 +1087,7 @@ async function loadPlan() {
     if (!res.ok) throw new Error("Graph Fehler " + res.status)
     t.hint = (await res.json()).orderHint || ""
   }))
-  const report = await fillWorkshopStarts(tasks)
+  const report = [await fillWorkshopStarts(tasks), await prepareWorkshops(buckets, tasks)].filter(Boolean).join(". ")
   if (todo) return  // inzwischen zu "To-Do" gewechselt
   render(buckets, tasks)
   status("Stand: " + new Date().toLocaleString("de-DE") + (report ? ". " + report : "") + (notice ? ". " + notice : ""))
