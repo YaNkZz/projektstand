@@ -348,6 +348,12 @@ async function unread() {
     const res = await fetch("https://graph.microsoft.com/v1.0/me/mailFolders/inbox?$select=unreadItemCount", { headers: { Authorization: "Bearer " + token } })
     if (!res.ok) return
     count = (await res.json()).unreadItemCount || 0
+    if (mac) {
+      const list = await fetch("https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$top=25&$orderby=receivedDateTime%20desc&$select=internetMessageId,isRead", { headers: { Authorization: "Bearer " + token } })
+      const mails = list.ok ? (await list.json()).value : []
+      const mail = mails.find(m => !m.isRead) || mails[0]
+      mailLink = mail && mail.internetMessageId ? "message://" + encodeURIComponent(mail.internetMessageId).replace(/%40/g, "@") : ""
+    }
   } catch (e) { return }  // Recht fehlt oder kein Netz: keine Zahl anzeigen
   const badge = $("unread")
   badge.textContent = count > 99 ? "99+" : count
@@ -359,10 +365,13 @@ function watchMail() {
   setInterval(() => { if (!document.hidden) unread() }, 60000)
   document.addEventListener("visibilitychange", () => { if (!document.hidden) unread() })
 }
-// Auf Apple Geraeten die App "Mail" oeffnen (message: zeigt das Programm, ohne eine neue Mail zu beginnen),
-// sonst Outlook im Web. Ein beliebiges Standardprogramm kann eine Webseite nicht oeffnen
+// Mail am Mac kann "message://" nicht ohne Mail oeffnen (Fehler 1030). Dort die neueste ungelesene,
+// sonst die neueste Mail aus dem Posteingang aufrufen; iPhone und iPad oeffnen die App auch ohne Angabe
+let mailLink = ""
+const mac = /Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1)
 $("mail").onclick = () => {
-  if (/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)) location.href = "message://"
+  if (mac && mailLink) location.href = mailLink
+  else if (!mac && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent)) location.href = "message://"
   else window.open("https://outlook.office.com/mail/", "_blank", "noopener")
 }
 
