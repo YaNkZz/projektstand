@@ -133,7 +133,8 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.percent{font-size:14px;font-weight:700;padding:3px 11px;border-radius:999px;background:#e7f4ee;color:#1f6b4b;white-space:nowrap}
 .bar{height:6px;border-radius:99px;background:#edf0f5;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#2f8f68,#5cc299)}
 .meta{margin-top:8px;font-size:13px;color:#6b7589}li.late{color:#a32020}li{margin-bottom:10px}li .sub{font-size:13px;color:#6b7589}li.late .sub{color:#a32020}
-[hidden]{display:none!important}.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:16px}#files,#contact,#logout{cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
+[hidden]{display:none!important}.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:16px}#project,#files,#contact,#logout{cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}#project.active,#files.active,#contact.active{background:#0d7d7d}
+@media(max-width:360px){#project,#files,#contact{padding:10px 18px}}
 .note{display:block;margin-top:18px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}
 .note textarea{display:block;box-sizing:border-box;width:100%;min-height:80px;margin-top:6px;padding:9px 11px;border:1px solid #c9d0de;border-radius:8px;font:15px/1.5 inherit;font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:400;color:#172033;resize:vertical}
 .note small{display:block;margin-top:4px;font-size:12px;letter-spacing:normal;text-transform:none;font-weight:400}
@@ -178,7 +179,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .to-cal{display:block;margin:14px auto 0;cursor:pointer;background:#fff;color:#14213d;border:1px solid #14213d;border-radius:999px;padding:8px 20px;font-weight:600;font-size:14px}
 #dateien{max-width:460px;margin:0 auto;text-align:center}#dateien ul{list-style:none;padding:0;margin:14px 0 0;text-align:left}#dateien li{border-top:1px solid #eef0f5;padding:10px 0;margin:0;overflow-wrap:anywhere}#dateien a{color:#0d7d7d;font-weight:600}#dateien small{display:block;color:#6b7589}
 #termin .to-cal{margin:18px 0 0 auto}#termin .to-cal+button{margin-top:10px}
-</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><button id="logout" type="button" hidden>Abmelden</button><main><script>try { if (localStorage.getItem("angemeldet." + location.hash.slice(1).split(".")[0])) document.documentElement.classList.add("wait") } catch (e) {}</script><div id="spin" role="status" aria-label="Wird geladen"></div><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><label class="stay"><input id="stay" type="checkbox"> Angemeldet bleiben (30 Tage, nur auf eigenen Geräten)</label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="files" type="button" hidden>Dateien</button><button id="contact" type="button" hidden>Kontakt</button></div><section id="naechster" hidden></section><nav id="tabs" hidden><button type="button" data-view="cards">Karten</button><button type="button" data-view="calendar">Kalender</button><button type="button" data-view="gantt">Diagramm</button></nav><div id="grid"></div><div id="calendar" hidden></div><div id="gantt" hidden></div><dialog id="termin"></dialog><section id="dateien" hidden></section><section id="kontakt" hidden></section></main>
+</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><button id="logout" type="button" hidden>Abmelden</button><main><script>try { if (localStorage.getItem("angemeldet." + location.hash.slice(1).split(".")[0])) document.documentElement.classList.add("wait") } catch (e) {}</script><div id="spin" role="status" aria-label="Wird geladen"></div><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><label class="stay"><input id="stay" type="checkbox"> Angemeldet bleiben (30 Tage, nur auf eigenen Geräten)</label><button type="submit">Login</button></form><p id="stand"></p><section id="naechster" hidden></section><div class="buttons"><button id="project" type="button" hidden>Projekt</button><button id="files" type="button" hidden>Dateien</button><button id="contact" type="button" hidden>Kontakt</button></div><nav id="tabs" hidden><button type="button" data-view="cards">Karten</button><button type="button" data-view="calendar">Kalender</button><button type="button" data-view="gantt">Diagramm</button></nav><div id="grid"></div><div id="calendar" hidden></div><div id="gantt" hidden></div><dialog id="termin"></dialog><section id="dateien" hidden></section><section id="kontakt" hidden></section></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
@@ -407,21 +408,25 @@ function showView() {
   document.getElementById("kontakt").hidden = !contact
   document.getElementById("dateien").hidden = !files
   const next = document.getElementById("naechster")
-  next.hidden = side || next.dataset.empty === "1"
+  next.hidden = next.dataset.empty === "1"
   document.getElementById("tabs").hidden = side
   for (const tab of document.getElementById("tabs").children) {
     tab.classList.toggle("active", tab.dataset.view === view)
     tab.setAttribute("aria-pressed", tab.dataset.view === view)
   }
-  document.getElementById("contact").textContent = contact ? "Zurück" : "Kontakt"
-  document.getElementById("files").textContent = files ? "Zurück" : "Dateien"
+  for (const [id, active] of [["project", !side], ["files", files], ["contact", contact]]) {
+    const button = document.getElementById(id)
+    button.classList.toggle("active", active)
+    button.setAttribute("aria-pressed", active)
+  }
 }
 for (const tab of document.getElementById("tabs").children) tab.onclick = () => { view = tab.dataset.view; showView() }
-document.getElementById("contact").onclick = () => { contact = !contact; files = false; showView() }
+document.getElementById("project").onclick = () => { contact = files = false; showView() }
+document.getElementById("contact").onclick = () => { contact = true; files = false; showView() }
 // beim Oeffnen neu laden, weil die Download Adressen nur kurz gelten
 document.getElementById("files").onclick = () => {
-  files = !files; contact = false; showView()
-  if (files) { busy(); load().catch(() => say("Die Dateien konnten nicht geladen werden. Bitte die Seite neu laden.")) }
+  files = true; contact = false; showView()
+  load().catch(() => say("Die Dateien konnten nicht geladen werden. Bitte die Seite neu laden."))
 }
 // Meldung unter dem Namen; waehrend geladen wird, steht dort ein drehender Kreis
 function say(text) { const line = document.getElementById("stand"); line.className = ""; line.removeAttribute("aria-label"); line.textContent = text }
@@ -483,6 +488,7 @@ async function load() {
   renderCalendar()
   renderNext()
   renderFiles(data.files || [])
+  document.getElementById("project").hidden = false
   document.getElementById("files").hidden = false
   if (data.contact) renderContact(data.contact)
   else contact = false
