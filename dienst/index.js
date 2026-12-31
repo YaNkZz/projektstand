@@ -123,7 +123,7 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.percent{font-size:14px;font-weight:700;padding:3px 11px;border-radius:999px;background:#e7f4ee;color:#1f6b4b;white-space:nowrap}
 .bar{height:6px;border-radius:99px;background:#edf0f5;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#2f8f68,#5cc299)}
 .meta{margin-top:8px;font-size:13px;color:#6b7589}li.late{color:#a32020}li{margin-bottom:10px}li .sub{font-size:13px;color:#6b7589}li.late .sub{color:#a32020}
-[hidden]{display:none!important}.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:16px}#view,#reload,#contact,#logout{cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
+[hidden]{display:none!important}.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:16px}#contact,#logout{cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 26px;font-weight:600}
 .note{display:block;margin-top:18px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}
 .note textarea{display:block;box-sizing:border-box;width:100%;min-height:80px;margin-top:6px;padding:9px 11px;border:1px solid #c9d0de;border-radius:8px;font:15px/1.5 inherit;font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:400;color:#172033;resize:vertical}
 .note small{display:block;margin-top:4px;font-size:12px;letter-spacing:normal;text-transform:none;font-weight:400}
@@ -147,7 +147,23 @@ section{border:2px solid #e6e9f0}section.soon{border-color:#f2b600;box-shadow:0 
 .wait #spin{display:block}.wait #name,.wait #form,.wait #stand{display:none}
 #logout{display:block;margin:14px 16px 0 auto;padding:8px 20px;font-size:14px}
 #stand.busy::before{content:"";display:inline-block;width:28px;height:28px;vertical-align:middle;border:3px solid #d5e5e5;border-top-color:#0d7d7d;border-radius:50%;animation:spin .9s linear infinite}
-</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><button id="logout" type="button" hidden>Abmelden</button><main><script>try { if (localStorage.getItem("angemeldet." + location.hash.slice(1).split(".")[0])) document.documentElement.classList.add("wait") } catch (e) {}</script><div id="spin" role="status" aria-label="Wird geladen"></div><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><label class="stay"><input id="stay" type="checkbox"> Angemeldet bleiben (30 Tage, nur auf eigenen Geräten)</label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="view" type="button" hidden>Gantt Ansicht</button><button id="reload" type="button" hidden>Aktualisieren</button><button id="contact" type="button" hidden>Kontakt</button></div><div id="grid"></div><div id="gantt" hidden></div><section id="kontakt" hidden></section></main>
+#tabs{display:flex;justify-content:center;gap:4px;width:max-content;max-width:100%;box-sizing:border-box;margin:0 auto 16px;padding:5px;background:#fff;border:1px solid #dde2ec;border-radius:999px}
+#tabs button{cursor:pointer;border:0;border-radius:999px;background:transparent;color:#4a5468;font-size:13.5px;font-weight:600;padding:9px 18px}#tabs button.active{background:#dcefee;color:#0b6363}
+@media(max-width:360px){#tabs button{padding:9px 11px}}
+#stand:empty{margin:0}
+#calendar{background:#fff;border:2px solid #e6e9f0;border-radius:18px;padding:18px}
+.cal-head{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-bottom:14px}.cal-head strong{min-width:140px;text-align:center;font-size:17px;color:#14213d}
+.cal-head button{cursor:pointer;font-weight:600;color:#14213d;background:#fff;border:1px solid #c9d0de;border-radius:999px;padding:4px 14px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cal-name{font-size:12px;font-weight:700;text-align:center;color:#8a93a6}
+.cal-day{min-height:92px;padding:6px;border:1px solid #eef0f5;border-radius:10px}.cal-day.other{background:#fafbfc;color:#aab3c5}.cal-day.today{border:2px solid #0d7d7d}.cal-num{font-size:12px;font-weight:700}
+.cal-item{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:4px 6px;border:0;border-radius:6px;background:#c9d3ee;color:#14213d;font-size:12px;line-height:1.3;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.cal-item span,.cal-item small{display:block}.cal-item small{opacity:.75}.cal-item.done{background:#c9ead9;color:#1f6b4b}.cal-item.late{background:#f8d4d4;color:#a32020}
+.cal-empty{display:none;text-align:center;color:#6b7589}
+@media(max-width:700px){.cal-grid{grid-template-columns:minmax(0,1fr)}.cal-name,.cal-day:not(.has){display:none}.cal-day{min-height:0}.cal-empty{display:block}}
+#termin{box-sizing:border-box;width:min(420px,92vw);max-height:85vh;overflow-y:auto;border:0;border-radius:18px;padding:24px;color:#172033;box-shadow:0 20px 60px rgba(20,33,61,.35)}#termin::backdrop{background:rgba(20,33,61,.45)}
+#termin h2{margin:0 0 4px}#termin dt{margin-top:12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6;font-weight:700}#termin dd{margin:2px 0 0;overflow-wrap:anywhere}
+#termin button{display:block;margin:18px 0 0 auto;cursor:pointer;background:#14213d;color:#fff;border:0;border-radius:999px;padding:8px 20px;font-weight:600}
+</style><header id="banner"><img src="https://i0.wp.com/lahmannconsulting.de/wp-content/uploads/2026/07/logo_icon-1.png?resize=240%2C240&ssl=1" alt="" width="120" height="120"><span>Professor Lahmann Consulting</span></header><button id="logout" type="button" hidden>Abmelden</button><main><script>try { if (localStorage.getItem("angemeldet." + location.hash.slice(1).split(".")[0])) document.documentElement.classList.add("wait") } catch (e) {}</script><div id="spin" role="status" aria-label="Wird geladen"></div><h1 id="name">Projektstand</h1><img id="logo" alt="" hidden><form id="form" method="post"><label>Benutzername <input id="user" name="username" type="text" autocomplete="username" readonly></label><label>Passwort <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></label><label class="stay"><input id="stay" type="checkbox"> Angemeldet bleiben (30 Tage, nur auf eigenen Geräten)</label><button type="submit">Login</button></form><p id="stand"></p><div class="buttons"><button id="contact" type="button" hidden>Kontakt</button></div><nav id="tabs" hidden><button type="button" data-view="cards">Karten</button><button type="button" data-view="calendar">Kalender</button><button type="button" data-view="gantt">Diagramm</button></nav><div id="grid"></div><div id="calendar" hidden></div><div id="gantt" hidden></div><dialog id="termin"></dialog><section id="kontakt" hidden></section></main>
 <script>
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n }
 const span = t => t.time ? t.time + (t.until ? " bis " + t.until : "") + " Uhr" : ""
@@ -254,22 +270,85 @@ function renderContact(c) {
   }
   box.replaceChildren(el("h2", "Kontakt"), list)
 }
-let gantt = false, contact = false
-function showView() {
-  document.getElementById("grid").hidden = gantt || contact
-  document.getElementById("gantt").hidden = !gantt || contact
-  document.getElementById("kontakt").hidden = !contact
-  document.getElementById("view").hidden = contact
-  document.getElementById("reload").hidden = contact
-  document.getElementById("contact").textContent = contact ? "Zurück" : "Kontakt"
-  document.getElementById("view").textContent = gantt ? "Karten Ansicht" : "Gantt Ansicht"
+// Kalender wie auf der Teamseite, nur zum Ansehen
+let events = [], month = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+const two = n => String(n).padStart(2, "0")
+const isoDay = d => d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate())
+function renderCalendar() {
+  const button = (text, action, label) => {
+    const node = el("button", text)
+    node.type = "button"; node.onclick = action
+    if (label) node.setAttribute("aria-label", label)
+    return node
+  }
+  const div = (cls, text) => { const n = el("div", text); n.className = cls; return n }
+  const y = month.getFullYear(), m = month.getMonth(), now = new Date()
+  const go = (yy, mm) => { month = new Date(yy, mm, 1); renderCalendar() }
+  const head = div("cal-head")
+  head.append(button("‹", () => go(y, m - 1), "Voriger Monat"), el("strong", month.toLocaleDateString("de-DE", { month: "long", year: "numeric" })),
+    button("›", () => go(y, m + 1), "Nächster Monat"), button("Heute", () => go(now.getFullYear(), now.getMonth())))
+  const grid = div("cal-grid")
+  for (const name of ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]) grid.append(div("cal-name", name))
+  const lead = (month.getDay() + 6) % 7
+  const cells = Math.ceil((lead + new Date(y, m + 1, 0).getDate()) / 7) * 7
+  let shown = 0
+  for (let i = 0; i < cells; i++) {
+    const day = new Date(y, m, 1 - lead + i), key = isoDay(day)
+    const list = events.filter(e => e.task.due === key).sort((a, b) => (a.task.time || "").localeCompare(b.task.time || ""))
+    const cell = div("cal-day" + (day.getMonth() === m ? "" : " other") + (key === isoDay(now) ? " today" : "") + (list.length ? " has" : ""))
+    cell.append(div("cal-num", day.toLocaleDateString("de-DE", { day: "numeric", ...(day.getDate() === 1 ? { month: "short" } : {}) })))
+    for (const e of list) {
+      shown++
+      const item = button("", () => openEvent(e))
+      item.className = "cal-item" + (e.done ? " done" : key < isoDay(now) ? " late" : "")
+      for (const text of [span(e.task), e.task.title]) if (text) item.append(el("span", text))
+      item.append(el("small", e.project))
+      cell.append(item)
+    }
+    grid.append(cell)
+  }
+  document.getElementById("calendar").replaceChildren(head, grid, ...(shown ? [] : [div("cal-empty", "Keine Termine in diesem Monat.")]))
 }
-document.getElementById("view").onclick = () => { gantt = !gantt; showView() }
+// Fenster zum Termin, ein Klick daneben schliesst es
+function openEvent(e) {
+  const dialog = document.getElementById("termin"), list = el("dl"), close = el("button", "Schließen")
+  const t = e.task
+  const day = new Date(t.due).toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
+  for (const [label, value] of [["Projekt", e.project], ["Datum", day], ["Uhrzeit", span(t)], ["Ort", t.place], ["Stand", e.done ? "Erledigt" : ""]])
+    if (value) list.append(el("dt", label), el("dd", value))
+  close.type = "button"; close.onclick = () => dialog.close()
+  dialog.replaceChildren(el("h2", t.title), list, close)
+  dialog.showModal()
+}
+{
+  const dialog = document.getElementById("termin")
+  const outside = e => {
+    const r = dialog.getBoundingClientRect()
+    return e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+  }
+  let startedOutside = false
+  dialog.onpointerdown = e => { startedOutside = outside(e) }
+  dialog.onclick = e => { if (startedOutside && outside(e)) dialog.close() }
+}
+let view = "cards", contact = false
+function showView() {
+  document.getElementById("grid").hidden = view !== "cards" || contact
+  document.getElementById("calendar").hidden = view !== "calendar" || contact
+  document.getElementById("gantt").hidden = view !== "gantt" || contact
+  document.getElementById("kontakt").hidden = !contact
+  document.getElementById("tabs").hidden = contact
+  for (const tab of document.getElementById("tabs").children) {
+    tab.classList.toggle("active", tab.dataset.view === view)
+    tab.setAttribute("aria-pressed", tab.dataset.view === view)
+  }
+  document.getElementById("contact").textContent = contact ? "Zurück" : "Kontakt"
+}
+for (const tab of document.getElementById("tabs").children) tab.onclick = () => { view = tab.dataset.view; showView() }
 document.getElementById("contact").onclick = () => { contact = !contact; showView() }
 // Meldung unter dem Namen; waehrend geladen wird, steht dort ein drehender Kreis
 function say(text) { const line = document.getElementById("stand"); line.className = ""; line.removeAttribute("aria-label"); line.textContent = text }
 function busy() { const line = document.getElementById("stand"); line.textContent = ""; line.className = "busy"; line.setAttribute("aria-label", "Wird geladen") }
-let password = ""  // nur im Arbeitsspeicher, fuer "Aktualisieren"
+let password = ""  // nur im Arbeitsspeicher
 // Ausweis fuer "Angemeldet bleiben", je Kunde
 const ticket = "angemeldet." + location.hash.slice(1).split(".")[0]
 function saved() { try { return localStorage.getItem(ticket) || "" } catch (e) { return "" } }
@@ -321,11 +400,14 @@ async function load() {
     return card
   }))
   renderGantt(data.projects)
+  events = data.projects.flatMap(pr => pr.done.map(t => [t, true]).concat(pr.open.map(t => [t, false]))
+    .filter(([t]) => t.due).map(([task, done]) => ({ task, done, project: pr.name })))
+  renderCalendar()
   if (data.contact) renderContact(data.contact)
   else contact = false
   document.getElementById("contact").hidden = !data.contact
   showView()
-  say("Stand: " + new Date().toLocaleString("de-DE"))
+  say("")
 }
 // Kundenname vorab als Benutzername eintragen
 const [plan, secret] = location.hash.slice(1).split(".")
@@ -348,10 +430,6 @@ document.getElementById("form").onsubmit = e => {
   password = document.getElementById("pw").value
   busy()
   load().catch(() => say("Passwort oder Link ist nicht gültig."))
-}
-document.getElementById("reload").onclick = () => {
-  busy()
-  load().catch(() => say("Aktualisieren hat nicht geklappt. Bitte die Seite neu laden."))
 }
 </script></html>`
 
